@@ -736,11 +736,21 @@ const CREW_OPTIONS = [
 ];
 const JUDGE_TOUR_STEPS = [
   { id: "overview", scenario: "fire-confirmed", source: ["fc-01", "fc-01"], role: "company_management", route: "#/home", title: "全厂消防态势总览", detail: "管理层先看到全厂建筑、火警、巡查隐患和维保工单。电池车间风险点已高亮，随后进入应急处置。", result: "同一厂区视图汇总三条业务链，管理层保持只读", action: { kind: "inspect", target: "#monitoring-3d", fallback: ".management-command", label: "查看高亮建筑与全厂指标" } },
-  { id: "alarm", scenario: "fire-confirmed", source: ["fc-01", "fc-02"], role: "control_room_operator", route: "#/monitoring", title: "报警接入、定位与最佳路线", detail: "火警主机信号进入平台，系统定位到电池车间 2F PACK 产线 A1，并给出室外集结点、车间入口和到场步骤。", result: "设备事件、2D 点位和推荐入口均已显示", action: { kind: "click", target: "[data-enter-workshop='ent-001']", fallback: "#monitoring-3d", label: "进入车间查看推荐入口与到场步骤" } },
+  { id: "alarm", scenario: "fire-confirmed", source: ["fc-01", "fc-02"], role: "control_room_operator", route: "#/monitoring", title: "报警接入、定位与最佳路线", detail: "火警主机信号进入平台，系统定位到电池车间 2F PACK 产线 A1，并给出室外集结点、车间入口和到场步骤。", result: "设备事件、2D 点位和推荐入口均已显示", action: { kind: "click", target: "[data-enter-workshop='ent-001']", fallback: "#monitoring-3d", label: "进入车间查看推荐入口与到场步骤", after: { resultTarget: ".monitoring-plan-stage" } } },
   { id: "analysis", scenario: "fire-confirmed", source: ["fc-02", "fc-02"], role: "control_room_operator", route: "#/copilot", title: "AI 证据研判与人工闸门", detail: "值班员查看 Agent 调用过的业务工具、采用的信息、缺失字段和风险提示；AI 只生成核实草稿，火警结论仍由现场人员确认。", result: "工具轨迹和证据来源可追溯，核实决定仍由人作出", action: { kind: "inspect", target: ".copilot-trace", fallback: ".copilot-approval", label: "核对工具轨迹、证据来源与人工闸门" } },
-  { id: "verification", scenario: "fire-confirmed", source: ["fc-03", "fc-05"], role: "fire_patrol", route: "#/incidents", title: "巡查人员现场核实", detail: "巡查人员收到点位、楼层和推荐入口，到场后反馈发现明火。", result: "真实火警已由人工确认", action: { kind: "click", target: "[data-action='report-onsite-confirmed']", label: "点击“巡查反馈真实火警”", after: { resultTarget: ".signal-chip.danger" } } },
-  { id: "dispatch", scenario: "fire-confirmed", source: ["fc-06", "fc-07c"], role: "control_room_operator", route: "#/incidents", title: "消控室升级并调派", detail: "现场确认明火后，值班员在同一处置台调派专职消防队和对应车间 ERT。", result: "处置任务、最佳入口和岗位简报已同步", action: { kind: "click", target: "[data-action='dispatch-incident']", fallback: ".incident-dispatch", label: "值班员人工确认调派" } },
-  { id: "response", scenario: "fire-confirmed", source: ["fc-08", "fc-13"], role: "full_time_fire_brigade", route: "#/station?crew_id=crew-wx-01", title: "消防队签收并到场", detail: "专职消防队接收危险源、优先入口和人员信息，按任务卡出动并反馈到场。", result: "现场处置状态持续回传消控室", action: { kind: "fill", target: "#report-situation", fallback: ".first-report", value: "明火已扑灭，人员全部撤离，现场继续监护复燃风险。", label: "填写并提交现场处置反馈", after: { selectTarget: "#report-people", selectValue: "no_risk", submitTarget: "[data-action='submit-first-report']", resultTarget: ".report-received" } } },
+  { id: "verification", scenario: "fire-confirmed", source: ["fc-03", "fc-05"], role: "control_room_operator", route: "#/incidents", title: "巡查人员现场核实", detail: "巡查人员收到点位、楼层和推荐入口，到场后反馈发现明火。", result: "真实火警已由人工确认", action: { kind: "click", target: "[data-action='assign-patrol-verification']", label: "消控室派巡查核实", after: { resultTarget: "[data-action='report-onsite-confirmed']", sequence: [
+    { role: "fire_patrol", target: "[data-action='report-onsite-confirmed']", label: "巡查人员确认现场明火", resultTarget: ".signal-chip.danger" },
+    { role: "control_room_operator", target: "[data-action='confirm-device-signal']", label: "值班员核对反馈并确认火警", resultTarget: "[data-action='dispatch-incident']" }
+  ] } } },
+  { id: "dispatch", scenario: "fire-confirmed", source: ["fc-06", "fc-07c"], role: "control_room_operator", route: "#/incidents", title: "消控室升级并调派", detail: "现场确认明火后，值班员在同一处置台调派专职消防队和对应车间 ERT。", result: "处置任务、最佳入口和岗位简报已同步", action: { kind: "click", target: "[data-action='notify-incident-ert']", label: "同步通知本车间 ERT", after: { sequence: [
+    { target: "[data-action='dispatch-incident']", label: "派发专职消防队", resultTarget: "[data-action='ack-incident-ert']" },
+    { role: "workshop_ert", target: "[data-action='ack-incident-ert']", label: "车间 ERT 签收增援", resultTarget: ".ert-card" }
+  ] } } },
+  { id: "response", scenario: "fire-confirmed", source: ["fc-08", "fc-13"], role: "full_time_fire_brigade", route: "#/station?crew_id=crew-wx-01", title: "消防队签收并到场", detail: "专职消防队接收危险源、优先入口和人员信息，按任务卡出动并反馈到场。", result: "现场处置状态持续回传消控室", action: { kind: "fill", target: "#report-situation", value: "明火已扑灭，人员全部撤离，现场继续监护复燃风险。", label: "填写并提交现场处置反馈", before: [
+    { target: "[data-next-action='acknowledge']", label: "消防队签收任务", resultTarget: "[data-next-action='depart']" },
+    { target: "[data-next-action='depart']", label: "消防队确认出动", resultTarget: "[data-next-action='arrive']" },
+    { target: "[data-next-action='arrive']", label: "消防队反馈已到场", resultTarget: "#report-situation" }
+  ], after: { selectTarget: "#report-people", selectValue: "no_risk", submitTarget: "[data-action='submit-first-report']", resultTarget: ".report-received" } } },
   { id: "feedback", scenario: "fire-confirmed", source: ["fc-13", "fc-13"], role: "control_room_operator", route: "#/incidents", title: "对讲指挥与设施反馈", detail: "平台从监听模式进入应急状态，整理现场对讲、关键时间和设施反馈；值班员核对后结束事件。", result: "指挥台已记录火点、ERT、人员与消防设施状态", action: { kind: "click", target: "[data-action='start-radio-command']", fallback: "#radio-command-console", label: "启动指挥台并核对现场信息", after: { resultTarget: "[data-radio-message]", sequence: [
     { target: "[data-action='locate-radio-fire']", label: "从对讲中定位明火", resultTarget: "[data-action='confirm-radio-facilities']" },
     { target: "[data-action='confirm-radio-facilities']", label: "核对应急广播等设施状态", resultTarget: "[data-action='finish-radio-command']" },
@@ -769,9 +779,7 @@ const JUDGE_TOUR_CHAPTERS = [
   { id: "maintenance", label: "02 误报转维保", start: 9, end: 10 },
   { id: "inspection", label: "03 巡查整改复查", start: 11, end: 14 },
 ];
-const JUDGE_TOUR_RESULT_HOLD = 6500;
-const JUDGE_TOUR_NAV_HOLD = 1200;
-const JUDGE_TOUR_SCAN_HOLD = 900;
+const JUDGE_TOUR_RESULT_HOLD = 1800;
 let judgeTour = { active: false, paused: false, index: 0, stepStartedAt: 0, actionPhase: "准备演示", timer: null, actionTimer: null, typingTimer: null, restore: null };
 let reviewState = { meetingConfirmed: false, reportConfirmed: false };
 let rectificationEvidence = null;
@@ -1285,6 +1293,12 @@ function stopIncidentBackend() {
 
 async function postIncidentAction(path, body, successMessage) {
   try {
+    if (judgeTour.active || !MONITORING_API_BASE) {
+      const payload = applyLocalIncidentAction(path, body);
+      renderRoute();
+      showToast(successMessage);
+      return payload;
+    }
     const response = await fetch(`${MONITORING_API_BASE}${path}`, {
       method: "POST", headers: actorHeaders(), body: JSON.stringify(body),
     });
@@ -1298,6 +1312,116 @@ async function postIncidentAction(path, body, successMessage) {
     showToast(`操作未完成：${incidentErrorMessage(error.message)}`);
     return null;
   }
+}
+
+// Public Pages uses synthetic, in-memory records; these actions never control equipment.
+function applyLocalIncidentAction(path, body) {
+  const match = path.match(/^\/(signals|incidents|dispatches)\/([^/]+)\/([^/]+)$/);
+  if (!match) throw new Error("不支持的演示操作");
+  const [, resource, id, action] = match;
+  const allowed = { signals: ["patrol-assignment", "onsite-feedback", "verification"], incidents: ["dispatch", "ert-notify", "ert-acknowledge", "close"], dispatches: ["transition", "report"] };
+  if (!allowed[resource].includes(action)) throw new Error("不支持的演示操作");
+  const expectedRole = action === "onsite-feedback" ? "fire_patrol"
+    : action === "ert-acknowledge" ? "workshop_ert"
+    : resource === "dispatches" ? "full_time_fire_brigade" : "control_room_operator";
+  if (activeRoleId !== expectedRole) throw new Error("role_not_allowed");
+  const now = new Date().toISOString();
+  let incident = incidentBackend.incidents.find(item => resource === "dispatches" ? item.dispatch?.id === id : item.id === id);
+  const append = (event_type, note) => {
+    if (!incident.timeline.some(item => item.event_type === event_type)) {
+      incident.timeline.push({ event_type, note, actor: roleDefinition(activeRoleId).label, occurred_at: now });
+      incident.updated_at = now;
+    }
+  };
+  if (resource === "signals") {
+    const signal = incidentBackend.signals.find(item => item.monitoring_event_id === id);
+    if (!signal) throw new Error("报警信号不存在");
+    const sourceEvent = monitoringState.events.find(item => item.id === id)
+      || monitoringState.events.find(item => item.enterpriseId === signal.enterprise_id && item.type === "fire");
+    const site = OFFLINE_SITE_PROFILES[signal.enterprise_id] || {};
+    if (action === "patrol-assignment") {
+      const route = responseRoute(buildingForEnterprise(signal.enterprise_id), sourceEvent, "sn-gate-south", "厂区南门");
+      signal.patrol_assignment ||= { occurred_at: now, payload: { route: route?.labels.join(" → ") || "请按现场核实的入口和通道前往报警点位", note: body.note } };
+    } else if (action === "onsite-feedback" || action === "verification") {
+      if (!["confirmed", "dismissed"].includes(body.result)) throw new Error("核实结论无效");
+      if (!signal.patrol_assignment) throw new Error("verification_assignment_required");
+      if (action === "onsite-feedback") {
+        if (signal.onsite_feedback && signal.onsite_feedback.payload.result !== body.result) throw new Error("feedback_conflict");
+        signal.onsite_feedback ||= { occurred_at: now, payload: { ...body } };
+      } else {
+        if (signal.onsite_feedback?.payload.result !== body.result) throw new Error("请先取得一致的现场核实反馈");
+        if (signal.verification_status !== "pending" && signal.verification_status !== body.result) throw new Error("feedback_conflict");
+        signal.verification_status = body.result;
+        incident = incidentBackend.incidents.find(item => item.source_event_id === id);
+        if (body.result === "confirmed" && !incident) {
+          incident = {
+            id: judgeTour.active ? "OFFLINE-INC-001" : `LOCAL-INC-${Date.now()}`,
+            enterprise_id: signal.enterprise_id, enterprise_name: signal.enterprise_name, district: monitoringProfiles[signal.enterprise_id]?.district || "",
+            source_event_id: id, status: "pending_dispatch", dispatch: null, report: null, timeline: [], created_at: now, updated_at: now,
+            response_brief: { address: [signal.enterprise_name, sourceEvent?.floor, sourceEvent?.point].filter(Boolean).join(" · "), items: [
+              { text: "核实情况：现场人员已确认火情", sources: ["patrol_report/onsite"] },
+              ...(site.hazards?.length ? [{ text: `重点危险源：${site.hazards.join("、")}`, sources: ["site-profile/hazards"] }] : []),
+              { text: `到场路线：${signal.patrol_assignment.payload.route}`, sources: ["site-profile/access-route"] },
+              ...(site.facilities?.length ? [{ text: `设施档案：${site.facilities.join("、")}`, sources: ["site-profile/facilities"] }] : []),
+              { text: "消防队按现场指挥要求处置，持续核对人员和设施状态", sources: ["demo/manual/fire-alarm-01"] },
+            ], disclaimer: "合成演示数据；不控制真实设备，不替代现场指挥。" },
+          };
+          incidentBackend.incidents.unshift(incident);
+          append("incident_created", body.note);
+        }
+        selectedSignalEventId = null;
+      }
+    } else throw new Error("不支持的信号操作");
+  } else {
+    if (!incident) throw new Error("处置事件不存在");
+    if (action === "dispatch") {
+      if (incident.dispatch) {
+        if (incident.dispatch.station_id !== body.station_id) throw new Error("事件已有处置班组");
+      } else {
+        const station = incidentBackend.stations.find(item => item.id === body.station_id && item.status === "available");
+        if (!station || incident.status !== "pending_dispatch") throw new Error("crew_unavailable");
+        incident.dispatch = { id: `DISPATCH-${incident.id}`, station_id: station.id, station_name: station.name, status: "issued" };
+        incident.status = "dispatched";
+        station.status = "awaiting_ack";
+        append("dispatch_issued", body.note || "消控室派发专职消防队");
+      }
+    } else if (action === "transition") {
+      const next = window.FireGuardEngine.nextStationAction(incident.dispatch.status);
+      if (!next || next.action !== body.action) throw new Error("请按签收、出动、到场顺序操作");
+      const status = { acknowledge: "acknowledged", depart: "enroute", arrive: "arrived" }[body.action];
+      incident.dispatch.status = status;
+      incident.status = status;
+      append(status, body.note);
+    } else if (action === "report") {
+      if (incident.dispatch?.status !== "arrived") throw new Error("到场后才能提交现场反馈");
+      if (!body.situation?.trim() || body.situation.length > 300 || !["no_risk", "at_risk", "unknown"].includes(body.people_status)) throw new Error("请完整填写现场情况和人员状态");
+      incident.report ||= { ...body, created_at: now };
+      append("first_report", body.situation);
+    } else if (action === "ert-notify") {
+      append("ert_notified", body.note);
+    } else if (action === "ert-acknowledge") {
+      if (!incident.timeline.some(item => item.event_type === "ert_notified")) throw new Error("ERT 尚未收到通知");
+      append("ert_acknowledged", body.note);
+    } else if (action === "close") {
+      if (!incident.report) throw new Error("close_before_report");
+      if (!finalizeRadioCommand()) throw new Error("请先复核关键设施状态");
+      incident.status = "closed";
+      incident.dispatch.status = "completed";
+      const station = incidentBackend.stations.find(item => item.id === incident.dispatch.station_id);
+      if (station) station.status = "available";
+      append("incident_closed", body.note);
+    } else throw new Error("不支持的处置操作");
+  }
+  if (incident) {
+    selectedIncidentId = incident.id;
+    if (copilotState.run) copilotState.run.incident_id = incident.id;
+    if (incident.dispatch) {
+      incidentBackend.tasks = incidentBackend.incidents.filter(item => item.dispatch);
+      selectedInboxId = `dispatch-${incident.dispatch.id}`;
+      incidentBackend.inbox = [{ inbox_id: selectedInboxId, source: "incident_dispatch", dispatch_id: incident.dispatch.id, incident_id: incident.id, kind: "response", enterprise_name: incident.enterprise_name, summary: "火警处置任务", status: incident.dispatch.status }, ...incidentBackend.inbox.filter(item => item.inbox_id !== selectedInboxId)];
+    }
+  }
+  return { incident };
 }
 
 function incidentErrorMessage(code) {
@@ -3369,14 +3493,6 @@ function handleAction(action, issueId, sourceElement) {
   }
   if (action === "report-onsite-confirmed" || action === "report-onsite-dismissed") {
     const result = action === "report-onsite-confirmed" ? "confirmed" : "dismissed";
-    if (judgeTour.active) {
-      incidentBackend.signals = incidentBackend.signals.map((signal) => signal.monitoring_event_id === selectedSignalEventId ? {
-        ...signal,
-        onsite_feedback: { occurred_at: new Date().toISOString(), payload: { result, location: "报警点位现场（合成定位）" } },
-      } : signal);
-      renderRoute();
-      return showToast("巡查反馈已回传消控室");
-    }
     return postIncidentAction(`/signals/${selectedSignalEventId}/onsite-feedback`, {
       result,
       note: result === "confirmed" ? "现场确认有明火/烟雾" : "现场确认无火情，疑似误报",
@@ -3386,11 +3502,6 @@ function handleAction(action, issueId, sourceElement) {
   if (action === "confirm-device-signal") return postIncidentAction(`/signals/${selectedSignalEventId}/verification`, { result: "confirmed", note: "人工核实确认（模拟）" }, "已确认火警并建立处置事件，对外报警由人工执行");
   if (action === "dismiss-device-signal") return postIncidentAction(`/signals/${selectedSignalEventId}/verification`, { result: "dismissed", note: "人工核实排除（模拟）" }, "已登记误报，不建立处置事件");
   if (action === "dispatch-incident") {
-    if (judgeTour.active) {
-      seedJudgeTourIncident(3);
-      renderRoute();
-      return showToast("工单已派发至专职消防队与车间 ERT");
-    }
     const stationId = document.querySelector("#dispatch-station")?.value;
     if (!stationId) return showToast("当前片区没有可派单的班组");
     return postIncidentAction(`/incidents/${selectedIncidentId}/dispatch`, { station_id: stationId }, "工单已派发至处置班组");
@@ -3405,14 +3516,6 @@ function handleAction(action, issueId, sourceElement) {
   }
   if (action === "close-incident") {
     if (!finalizeRadioCommand()) return showToast("请先人工确认关键消防设施状态，再归档事件");
-    if (judgeTour.active) {
-      incidentBackend.incidents = incidentBackend.incidents.map((incident) => incident.id === selectedIncidentId ? {
-        ...incident, status: "closed", updated_at: "2026-08-26T10:49:00+08:00", dispatch: { ...incident.dispatch, status: "completed" },
-        timeline: [...(incident.timeline || []).filter((item) => item.event_type !== "incident_closed"), { event_type: "incident_closed", actor: "消控室值班员（演示）", note: "现场反馈已核验，事件归档", occurred_at: "2026-08-26T10:49:00+08:00" }],
-      } : incident);
-      renderRoute();
-      return showToast("现场反馈已核验，事件已归档");
-    }
     return postIncidentAction(`/incidents/${selectedIncidentId}/close`, { note: "现场反馈已人工核验，事件归档" }, "事件已归档，处置班组恢复可调派");
   }
   if (action === "station-next-action") {
@@ -3432,13 +3535,6 @@ function handleAction(action, issueId, sourceElement) {
     const situation = document.querySelector("#report-situation")?.value.trim();
     const peopleStatus = document.querySelector("#report-people")?.value;
     if (!situation) return showToast("请填写现场情况");
-    if (judgeTour.active) {
-      const report = { situation, people_status: peopleStatus };
-      incidentBackend.tasks = incidentBackend.tasks.map((item) => item.id === task.id ? { ...item, report, timeline: [...(item.timeline || []), { event_type: "first_report", actor: "专职消防队（演示）", note: situation, occurred_at: new Date().toISOString() }] } : item);
-      incidentBackend.incidents = incidentBackend.incidents.map((item) => item.id === task.id ? { ...item, report, timeline: [...(item.timeline || []), { event_type: "first_report", actor: "专职消防队（演示）", note: situation, occurred_at: new Date().toISOString() }] } : item);
-      renderRoute();
-      return showToast("现场反馈已回传消控室（固定合成演示）");
-    }
     return postIncidentAction(`/dispatches/${task.dispatch.id}/report`, { situation, people_status: peopleStatus }, "现场反馈已回传值班台");
   }
   if (action === "bind-signal-copilot") {
@@ -3546,83 +3642,33 @@ function runSelfCheck() {
   console.assert(incidentEventLabel("dispatch_issued") === "派发处置任务", "Incident timeline must not expose event codes");
 }
 
-function seedJudgeTourIncident(completedFireIndex) {
-  const hasIncident = completedFireIndex >= 2;
-  const hasDispatch = completedFireIndex >= 3;
-  const hasReport = completedFireIndex >= 4;
-  const closed = completedFireIndex >= 5;
-  const dispatchStatus = closed ? "completed" : "arrived";
-  const incidentStatus = closed ? "closed" : hasDispatch ? "arrived" : "pending_dispatch";
-  const timeline = [
-    ...(hasIncident ? [{ event_type: "incident_created", actor: "消控室值班员（演示）", note: "巡查人员确认现场明火", occurred_at: "2026-08-26T10:29:00+08:00" }] : []),
-    ...(hasDispatch ? [
-      { event_type: "dispatch_issued", actor: "消控室值班员（演示）", note: "专职消防队与车间 ERT 已收到任务", occurred_at: "2026-08-26T10:31:00+08:00" },
-      { event_type: "acknowledged", actor: "专职消防队（演示）", note: "任务已签收", occurred_at: "2026-08-26T10:32:00+08:00" },
-      { event_type: "enroute", actor: "专职消防队（演示）", note: "已从车间南门出动", occurred_at: "2026-08-26T10:33:00+08:00" },
-      { event_type: "arrived", actor: "专职消防队（演示）", note: "已按推荐入口到达现场", occurred_at: "2026-08-26T10:36:00+08:00" },
-    ] : []),
-    ...(hasReport ? [{ event_type: "first_report", actor: "专职消防队（演示）", note: "火势受控，人员已撤离", occurred_at: "2026-08-26T10:44:00+08:00" }] : []),
-    ...(closed ? [{ event_type: "incident_closed", actor: "消控室值班员（演示）", note: "现场反馈已核验，事件归档", occurred_at: "2026-08-26T10:49:00+08:00" }] : []),
-  ];
-  const dispatch = hasDispatch ? {
-    id: "OFFLINE-DISPATCH-001", station_id: "crew-wx-01", station_name: "专职消防队·西区站（合成）", status: dispatchStatus,
-  } : null;
-  const incident = hasIncident ? {
-    id: "OFFLINE-INC-001", enterprise_id: "ent-001", enterprise_name: "电池车间（PACK/化成）", district: "西区",
-    source_event_id: "OFFLINE-001", status: incidentStatus, dispatch, timeline,
-    created_at: "2026-08-26T10:29:00+08:00", updated_at: closed ? "2026-08-26T10:49:00+08:00" : "2026-08-26T10:44:00+08:00",
-    response_brief: {
-      address: "电池车间 2F · PACK 产线 A1",
-      items: [
-        { text: "重点危险源：锂电池模组半成品缓存区", sources: ["site-profile/hazards"] },
-        { text: "优先入口：车间南门，进入后沿东侧通道前往 A1", sources: ["site-profile/access-route"] },
-        { text: "可用设施：自动喷水系统、室内消火栓", sources: ["site-profile/facilities"] },
-      ],
-      disclaimer: "固定合成回放，不控制真实设备，不替代现场指挥。",
-    },
-    report: hasReport ? { situation: "明火已扑灭，人员全部撤离；持续监护复燃风险。", people_status: "no_risk", created_at: "2026-08-26T10:44:00+08:00" } : null,
-  } : null;
+function initializeLocalIncidentDemo() {
+  const pending = monitoringState.events.find(event => event.type === "fire" && event.status === "pending");
   incidentBackend.status = "offline";
-  incidentBackend.signals = completedFireIndex >= 0 ? [{
-    monitoring_event_id: "OFFLINE-001", enterprise_name: "电池车间（PACK/化成）", verification_status: hasIncident ? "confirmed" : "pending", occurred_at: "2026-08-26T10:24:00+08:00",
-    patrol_assignment: completedFireIndex >= 1 ? { occurred_at: "2026-08-26T10:26:00+08:00", payload: { route: "南门 → 2F PACK A1" } } : null,
-  }] : [];
-  incidentBackend.incidents = incident ? [incident] : [];
-  incidentBackend.stations = [{ id: "crew-wx-01", name: "专职消防队·西区站（合成）", district: "西区", status: hasDispatch && !closed ? "on_scene" : "available" }];
+  incidentBackend.signals = [{
+    monitoring_event_id: judgeTour.active ? "OFFLINE-001" : pending?.id || "OFFLINE-001",
+    enterprise_id: pending?.enterpriseId || "ent-001",
+    enterprise_name: companies.find(item => item.id === pending?.enterpriseId)?.name || "电池车间（PACK/化成）",
+    verification_status: "pending", occurred_at: new Date().toISOString(),
+    patrol_assignment: null, onsite_feedback: null,
+  }];
+  incidentBackend.incidents = [];
+  incidentBackend.tasks = [];
+  incidentBackend.stations = [{ id: "crew-wx-01", name: "专职消防队·西区站（合成）", district: "西区", status: "available" }];
   incidentBackend.station = incidentBackend.stations[0];
-  incidentBackend.tasks = dispatch ? [incident] : [];
-  incidentBackend.inbox = dispatch ? [{ inbox_id: "dispatch-OFFLINE-DISPATCH-001", source: "incident_dispatch", dispatch_id: dispatch.id, incident_id: incident.id, kind: "response", enterprise_name: incident.enterprise_name, summary: "电池车间 PACK 产线火警处置", status: dispatch.status }] : [];
-  selectedSignalEventId = completedFireIndex >= 0 && completedFireIndex < 2 ? "OFFLINE-001" : null;
-  selectedIncidentId = incident?.id || null;
-  selectedInboxId = incident ? "dispatch-OFFLINE-DISPATCH-001" : null;
+  selectedSignalEventId = incidentBackend.signals[0].monitoring_event_id;
+  selectedIncidentId = null;
   terminalStationId = "crew-wx-01";
+  radioCommandState = buildRadioCommandState({});
 }
 
 function ensureOfflineIncidentDemo() {
   if (!/^#\/(incidents|workflow)/.test(location.hash) || incidentBackend.signals.length || incidentBackend.incidents.length) return;
-  seedJudgeTourIncident(4);
-  radioCommandState = buildRadioCommandState({ active: true });
-  const pending = monitoringState.events.find((event) => event.type === "fire" && event.status === "pending");
-  if (!pending) return;
-  const company = companies.find((item) => item.id === pending.enterpriseId) || companies[0];
-  incidentBackend.signals.unshift({
-    monitoring_event_id: pending.id,
-    enterprise_id: pending.enterpriseId,
-    enterprise_name: company.name,
-    verification_status: "pending",
-    occurred_at: "2026-08-31T10:24:00+08:00",
-  });
-  selectedSignalEventId = pending.id;
+  initializeLocalIncidentDemo();
 }
 
 function prepareJudgeTourStep(stepIndex) {
   const step = JUDGE_TOUR_STEPS[stepIndex];
-  const fireStepIndex = ["alarm", "analysis", "verification", "dispatch", "response", "feedback", "archive", "review"].indexOf(step.id);
-  const completedFireIndex = fireStepIndex - 1;
-  if (fireStepIndex >= 0) {
-    seedJudgeTourIncident(completedFireIndex);
-    radioCommandState = buildRadioCommandState({ active: completedFireIndex >= 4, verified: completedFireIndex >= 5, complete: completedFireIndex >= 5 });
-  }
   const isFalseAlarmFlow = ["false-alarm", "maintenance"].includes(step.id);
   selectedCompanyId = isFalseAlarmFlow ? "ent-005" : "ent-001";
   if (step.id === "false-alarm") {
@@ -3630,50 +3676,43 @@ function prepareJudgeTourStep(stepIndex) {
       id: "judge-false-alarm-001", enterpriseId: "ent-005", type: "fire", typeLabel: "火警", status: "pending", statusLabel: "待核实",
       time: "10:42", floor: "1F", point: "喷漆线 3# 感烟", location: "喷涂通道", left: 25, top: 31,
       devices: ["感烟探测器 PT-01-03", "排烟风机 PF-01"], trend: [18, 31, 54, 48, 22],
-      history: ["10:42 报警帧接入", "10:45 巡查反馈现场无火情", "等待消控室登记误报"],
-    }, ...monitoringState.events.filter((event) => event.id !== "judge-false-alarm-001")];
+      history: ["10:42 报警帧接入（合成）", "10:45 巡查反馈现场无火情（合成）", "等待消控室登记误报"],
+    }, ...monitoringState.events.filter(event => event.id !== "judge-false-alarm-001")];
   }
-  const completedRectification = (incidentBackend.inbox || []).find((item) => item.kind === "rectification" && item.status === "done" && item.completion_evidence?.url);
-  selectedIssueId = step.id === "reinspection" ? completedRectification?.finding_id || "hazard-01" : "hazard-02";
-  if (step.id === "rectification") {
-    const linkedIssueId = dynamicIssues[0]?.id || "hazard-02";
-    rectificationEvidence = null;
-    terminalOwnerName = "李强";
-    selectedInboxId = "workorder-OFFLINE-RECT-001";
-    incidentBackend.station = { id: "owner", name: "车间问题对接人 · 李强", status: "available" };
-    incidentBackend.inbox = [{ inbox_id: selectedInboxId, source: "ops_workorder", workorder_id: "OFFLINE-RECT-001", finding_id: linkedIssueId, kind: "rectification", enterprise_name: "电池车间（PACK/化成）", summary: "PACK 通道东侧灭火器被物料遮挡", owner: "李强", status: "in_progress" }];
+  if (step.id === "rectification" || step.id === "reinspection") {
+    const workorder = incidentBackend.inbox.find(item => item.kind === "rectification" && item.finding_id === dynamicIssues[0]?.id);
+    if (!workorder) throw new Error("巡查尚未派发整改任务");
+    selectedIssueId = workorder.finding_id;
+    selectedInboxId = workorder.inbox_id;
+    terminalOwnerName = workorder.owner;
   } else if (step.id === "maintenance") {
+    const workorder = incidentBackend.inbox.find(item => item.source_event_id === "judge-false-alarm-001");
+    if (!workorder) throw new Error("误报尚未生成维保工单");
     terminalStationId = "crew-wb-01";
-    selectedInboxId = "workorder-OFFLINE-MAINT-001";
+    selectedInboxId = workorder.inbox_id;
     incidentBackend.station = { id: terminalStationId, name: "消防设施维保组（合成）", status: "available" };
-    incidentBackend.inbox = [{
-      inbox_id: selectedInboxId, source: "ops_workorder", workorder_id: "OFFLINE-MAINT-001", kind: "maintenance",
-      enterprise_name: "涂装车间（PT）", summary: "喷漆室 3# 烟感污染误报，待设施部门审核派发",
-      source_event_id: "judge-false-alarm-001",
-      owner: "消防设施部门", crew_id: terminalStationId, status: "draft", sla_status: "tracking",
-      created_at: "2026-08-19T14:30:00+08:00", due_at: "2026-08-20T14:30:00+08:00",
-      missing_fields: ["现场反馈时间", "故障原因明细"],
-    }];
   }
   monitoringState.spatialLevel = ["overview", "alarm"].includes(step.id) ? "factory" : "floor";
   const selectedEvent = step.id === "false-alarm"
-    ? monitoringState.events.find((event) => event.id === "judge-false-alarm-001")
-    : monitoringState.events.find((event) => event.enterpriseId === selectedCompanyId);
+    ? monitoringState.events.find(event => event.id === "judge-false-alarm-001")
+    : monitoringState.events.find(event => event.enterpriseId === selectedCompanyId);
   monitoringState.selectedId = selectedEvent?.id || monitoringState.selectedId;
+  monitoringState.filter = "all";
   const building = buildingForEnterprise(selectedCompanyId);
   monitoringState.floor = building ? workshopFloor(building, selectedEvent) : selectedEvent?.floor || "all";
-  copilotState.scenarios = [OFFLINE_JUDGE_SCENARIO];
-  copilotState.selectedId = OFFLINE_JUDGE_SCENARIO.scenario_id;
-  copilotState.offline = true;
-  copilotState.judgeMode = true;
-  copilotState.eventId = "OFFLINE-001";
-  copilotState.run = completedFireIndex >= 2 ? buildOfflineCopilotRun("dispatch") : completedFireIndex >= 0 ? buildOfflineCopilotRun("verification") : null;
-  copilotState.phase = completedFireIndex >= 5 ? "archived" : completedFireIndex >= 3 ? "crew_simulation" : completedFireIndex >= 2 ? "dispatch" : completedFireIndex >= 0 ? "verification" : "select";
-  copilotState.dispatch = completedFireIndex >= 3 ? "crew-wx-01" : null;
-  copilotState.verification = completedFireIndex >= 2 ? "confirmed" : null;
-  copilotState.judgeProgress = JUDGE_TOUR_STEPS.slice(0, stepIndex).map((item) => item.title);
+  if (step.id === "analysis") {
+    copilotState.scenarios = [OFFLINE_JUDGE_SCENARIO];
+    copilotState.selectedId = OFFLINE_JUDGE_SCENARIO.scenario_id;
+    copilotState.offline = true;
+    copilotState.judgeMode = true;
+    copilotState.eventId = "OFFLINE-001";
+    copilotState.run = buildOfflineCopilotRun("verification");
+    copilotState.phase = "verification";
+    copilotState.dispatch = null;
+    copilotState.verification = null;
+  }
+  copilotState.judgeProgress = judgeTour.completedSteps.map(id => JUDGE_TOUR_STEPS.find(item => item.id === id).title);
 }
-
 function judgeTourSource(step) {
   if (judgeScenarioRuntime) {
     const range = judgeScenarioRuntime.range(step.source[0], step.source[1]);
@@ -3693,392 +3732,250 @@ function activeJudgeTourChapter() {
 
 function setJudgeTourActionPhase(phase, label) {
   if (!judgeTour.active) return;
+  judgeTour.phase = phase;
   judgeTour.actionPhase = label;
-  const controller = document.querySelector("#judge-tour");
-  if (!controller) return;
-  controller.dataset.actionPhase = phase;
-  const phaseNode = controller.querySelector("[data-judge-action-phase]");
-  if (phaseNode) phaseNode.textContent = label;
-  const resultLabel = controller.querySelector("[data-judge-result-label]");
-  if (resultLabel) resultLabel.textContent = phase === "complete" ? "已完成" : "完成后";
-  controller.querySelectorAll("[data-judge-tour-action='previous'], [data-judge-tour-action='toggle'], [data-judge-tour-action='next']")
-    .forEach((button) => { button.disabled = phase === "role"; });
-  const order = ["role", "scrolling", "acting", "complete"];
-  const current = order.indexOf(phase);
-  controller.querySelectorAll("[data-judge-tour-stage]").forEach((node, index) => {
-    node.dataset.state = phase === "blocked" ? "blocked" : index < current ? "done" : index === current ? "active" : "pending";
-  });
+  renderJudgeTourController();
 }
 
 function renderJudgeTourController() {
   const controller = document.querySelector("#judge-tour");
-  if (!controller) return;
   controller.hidden = !judgeTour.active;
   document.querySelector("[data-action='start-judge-tour']")?.toggleAttribute("hidden", judgeTour.active);
   const actorSelect = document.querySelector("#demo-actor");
   if (actorSelect) actorSelect.disabled = judgeTour.active;
-  if (!judgeTour.active) {
-    controller.innerHTML = "";
-    return;
-  }
+  if (!judgeTour.active) { controller.innerHTML = ""; return; }
   const step = JUDGE_TOUR_STEPS[judgeTour.index];
-  const role = roleDefinition(step.role);
-  const source = judgeTourSource(step);
-  const firstSourceStep = source?.steps[0];
-  const lastSourceStep = source?.steps.at(-1);
-  const narration = judgeNarration?.items?.find((item) => item.step_id === step.id);
   const chapter = activeJudgeTourChapter();
   controller.dataset.stepIndex = String(judgeTour.index);
-  controller.dataset.scenarioStep = lastSourceStep?.step_id || step.source.at(-1) || "";
   controller.dataset.chapter = chapter.id;
-  controller.dataset.actionPhase ||= "ready";
+  controller.dataset.actionPhase = judgeTour.phase || "ready";
   controller.innerHTML = `
-    <div class="judge-tour-progress"><span style="width:${Math.round((judgeTour.index + 1) / JUDGE_TOUR_STEPS.length * 100)}%"></span></div>
-    <nav class="judge-tour-chapters" aria-label="评委演示路线">${JUDGE_TOUR_CHAPTERS.map((item) => `<button type="button" data-judge-tour-chapter="${item.start}" ${item.id === chapter.id ? 'aria-current="step"' : ""}>${item.label}</button>`).join("")}</nav>
-    <div class="judge-tour-step"><span>${String(judgeTour.index + 1).padStart(2, "0")} / ${String(JUDGE_TOUR_STEPS.length).padStart(2, "0")}</span><small>${judgeTour.paused ? "已暂停" : judgeTour.index === JUDGE_TOUR_STEPS.length - 1 ? "演示完成" : "自动播放中"}</small></div>
-    <div class="judge-tour-copy"><small>${escapeHtml(role?.label || step.role)}</small><h2>${escapeHtml(step.title)}</h2>${narration ? `<blockquote class="judge-tour-narration"><i data-lucide="message-square-text"></i><span>${escapeHtml(narration.narration)}</span><cite>${escapeHtml(narration.speaker)} · 请看：${escapeHtml(narration.watch_for)}</cite></blockquote>` : ""}<strong class="judge-tour-completion"><i data-lucide="check-circle-2"></i><span data-judge-result-label>${controller.dataset.actionPhase === "complete" ? "已完成" : "完成后"}</span> · ${escapeHtml(step.result)}</strong><details class="judge-tour-evidence"><summary>查看本步说明</summary><p class="judge-tour-why"><b>为什么</b>${escapeHtml(step.detail)}</p>${firstSourceStep ? `<em data-judge-source-range>场景 ${escapeHtml(firstSourceStep.step_id)}–${escapeHtml(lastSourceStep.step_id)} · ${escapeHtml(firstSourceStep.from_state)} → ${escapeHtml(lastSourceStep.to_state)} · ${source.count} 个步骤 / ${source.humanGates} 个人工确认点</em>` : ""}</details><div class="judge-tour-action-row"><em class="judge-tour-action">现在操作 · ${escapeHtml(step.action?.label || "查看当前页面")}</em><em class="judge-tour-phase" data-judge-action-phase>${escapeHtml(judgeTour.actionPhase)}</em></div></div>
+    <div class="judge-tour-progress"><span style="width:${(judgeTour.completedSteps.length / JUDGE_TOUR_STEPS.length) * 100}%"></span></div>
+    <nav class="judge-tour-chapters" aria-label="演示进度">${JUDGE_TOUR_CHAPTERS.map(item => `<span ${item.id === chapter.id ? 'aria-current="step"' : ""}>${item.label}</span>`).join("")}</nav>
+    <div class="judge-tour-step"><span>${String(judgeTour.index + 1).padStart(2, "0")} / 15</span><small>${judgeTour.paused ? "已暂停" : "连续演示"}</small></div>
+    <div class="judge-tour-copy"><small>${escapeHtml(roleDefinition(activeRoleId).label)} · 合成演示</small><h2>${escapeHtml(step.title)}</h2>
+      <p class="judge-tour-phase" data-judge-action-phase>${escapeHtml(judgeTour.actionPhase)}</p>
+      ${judgeTour.phase === "complete" ? `<strong data-judge-result-label>${escapeHtml(step.result)}</strong>` : ""}
+      <details class="judge-tour-evidence"><summary>本步说明</summary><p>${escapeHtml(step.detail)}</p></details>
+    </div>
     <div class="judge-tour-controls">
-      <button type="button" data-judge-tour-action="previous" aria-label="上一步" ${judgeTour.index === 0 ? "disabled" : ""}><i data-lucide="chevron-left"></i></button>
-      <button type="button" data-judge-tour-action="toggle"><i data-lucide="${judgeTour.paused ? "play" : "pause"}"></i>${judgeTour.paused ? "继续" : "暂停"}</button>
-      <button type="button" data-judge-tour-action="next" aria-label="下一步" ${judgeTour.index === JUDGE_TOUR_STEPS.length - 1 ? "disabled" : ""}><i data-lucide="chevron-right"></i></button>
+      <button type="button" data-judge-tour-action="restart" aria-label="从头重新演示"><i data-lucide="rotate-ccw"></i></button>
+      <button type="button" data-judge-tour-action="toggle" ${judgeTour.phase === "blocked" ? "disabled" : ""}><i data-lucide="${judgeTour.paused ? "play" : "pause"}"></i>${judgeTour.paused ? "继续" : "暂停"}</button>
+      <button type="button" data-judge-tour-action="next" aria-label="下一步" ${judgeTour.phase !== "complete" || judgeTour.index === 14 ? "disabled" : ""}><i data-lucide="chevron-right"></i></button>
       <button type="button" data-judge-tour-action="exit">退出演示</button>
     </div>`;
   refreshIcons();
 }
 
-function clearJudgeTourActor() {
-  clearTimeout(judgeTour.actionTimer);
-  clearInterval(judgeTour.typingTimer);
-  judgeTour.actionTimer = null;
-  judgeTour.typingTimer = null;
-  document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
-  document.querySelectorAll("[data-judge-tour-target]").forEach((element) => element.removeAttribute("data-judge-tour-target"));
-  const pointer = document.querySelector("#judge-tour-pointer");
-  if (pointer) {
-    pointer.hidden = true;
-    pointer.classList.remove("is-clicking");
-    delete pointer.dataset.pointerStage;
+// Keep pause/exit available in the browser's modal top layer, including while typing.
+function syncJudgeTourLayer() {
+  const dialog = [...document.querySelectorAll("dialog[open]")].find(item => item.id !== "judge-tour-summary");
+  for (const id of ["judge-tour", "judge-tour-pointer"]) {
+    const node = document.getElementById(id);
+    if (node && node.parentElement !== (dialog || document.body)) (dialog || document.body).append(node);
   }
+}
+
+async function judgeTourWait(session, ms) {
+  let remaining = ms;
+  while (remaining > 0 || session.paused) {
+    if (judgeTour !== session || !session.active) throw new Error("tour_cancelled");
+    syncJudgeTourLayer();
+    const paused = session.paused;
+    const started = performance.now();
+    await new Promise(resolve => setTimeout(resolve, 50));
+    if (!paused && !session.paused) remaining -= performance.now() - started;
+  }
+  if (judgeTour !== session || !session.active) throw new Error("tour_cancelled");
+}
+
+function clearJudgeTourActor() {
+  document.querySelectorAll("[data-judge-tour-target]").forEach(node => node.removeAttribute("data-judge-tour-target"));
+  const pointer = document.getElementById("judge-tour-pointer");
+  if (pointer) { pointer.hidden = true; pointer.classList.remove("is-clicking"); }
 }
 
 function visibleJudgeTourTarget(selector) {
   if (!selector) return null;
-  return [...document.querySelectorAll(selector)].find((element) => {
+  return [...document.querySelectorAll(selector)].find(element => {
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }) || null;
 }
 
-function performJudgeTourAction(index) {
-  const step = JUDGE_TOUR_STEPS[index];
-  if (!judgeTour.active || judgeTour.paused || !step?.action) return;
-  setJudgeTourActionPhase("scrolling", "正在浏览当前业务页面");
-  judgeTour.actionTimer = setTimeout(() => {
-    if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-    const action = step.action;
-    const exactTarget = visibleJudgeTourTarget(action.target);
-    const target = exactTarget || visibleJudgeTourTarget(action.fallback);
-    const pointer = document.querySelector("#judge-tour-pointer");
-    if (!target || !pointer) return setJudgeTourActionPhase("blocked", "未找到演示控件，请手动进入下一步");
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const scanStops = maxScroll > window.innerHeight * .75 ? [0, maxScroll * .5, maxScroll] : maxScroll > 40 ? [0, maxScroll] : [0];
-    let scanIndex = 0;
-    pointer.style.left = "36px";
-    pointer.style.top = "112px";
-    pointer.dataset.pointerStage = "scanning";
-    pointer.hidden = false;
-    const scanPage = () => {
-      if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-      if (scanIndex < scanStops.length) {
-        window.scrollTo({ top: scanStops[scanIndex], behavior: "smooth" });
-        pointer.style.left = `${36 + Math.min(scanIndex, 2) * 80}px`;
-        pointer.style.top = `${112 + Math.min(scanIndex, 2) * 34}px`;
-        pointer.querySelector("span").textContent = `浏览第 ${scanIndex + 1}/${scanStops.length} 屏`;
-        setJudgeTourActionPhase("scrolling", `正在浏览当前页面（第 ${scanIndex + 1}/${scanStops.length} 屏）`);
-        scanIndex += 1;
-        judgeTour.actionTimer = setTimeout(scanPage, JUDGE_TOUR_SCAN_HOLD);
-        return;
-      }
-      const controller = document.querySelector("#judge-tour");
-      if (controller) controller.dataset.scrollPasses = String(Number(controller.dataset.scrollPasses || 0) + 1);
-      setJudgeTourActionPhase("scrolling", "页面已浏览完成，正在定位本步操作控件");
-      target.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-      target.setAttribute("data-judge-tour-target", "");
-      pointer.querySelector("span").textContent = action.label;
-      pointer.dataset.pointerStage = "targeted";
-      judgeTour.actionTimer = setTimeout(() => {
-        if (!judgeTour.active || judgeTour.index !== index) return;
-        const rect = target.getBoundingClientRect();
-        const panelTop = document.querySelector("#judge-tour")?.getBoundingClientRect().top || window.innerHeight;
-        pointer.style.left = `${Math.min(window.innerWidth - 28, Math.max(12, rect.left + Math.min(rect.width * .6, rect.width - 10)))}px`;
-        pointer.style.top = `${Math.min(window.innerHeight - 40, Math.max(12, panelTop - 64), Math.max(12, rect.top + Math.min(rect.height * .55, rect.height - 8)))}px`;
-        if (action.kind === "inspect") {
-          judgeTour.actionTimer = setTimeout(() => completeJudgeTourAction(index), 2400);
-          return;
-        }
-        judgeTour.actionTimer = setTimeout(() => {
-          if (!judgeTour.active || judgeTour.index !== index) return;
-          setJudgeTourActionPhase("acting", `正在执行：${action.label}`);
-          pointer.classList.add("is-clicking");
-          setTimeout(() => pointer.classList.remove("is-clicking"), 560);
-          if (action.kind === "click") {
-            target.click();
-            judgeTour.actionTimer = setTimeout(() => action.after ? performJudgeTourFollowup(index, action.after, pointer) : completeJudgeTourAction(index), 900);
-            return;
-          }
-          if (action.kind !== "fill") return;
-          const field = target.matches("input, textarea") ? target : target.querySelector("input, textarea");
-          if (!field) return setJudgeTourActionPhase("blocked", "未找到可填写控件，请手动进入下一步");
-          field.focus();
-          field.value = "";
-          let offset = 0;
-          judgeTour.typingTimer = setInterval(() => {
-            if (!judgeTour.active || judgeTour.index !== index || offset >= action.value.length) {
-              clearInterval(judgeTour.typingTimer);
-              judgeTour.typingTimer = null;
-              if (offset >= action.value.length) {
-                field.dispatchEvent(new Event("change", { bubbles: true }));
-                action.after ? performJudgeTourFollowup(index, action.after, pointer) : completeJudgeTourAction(index);
-              }
-              return;
-            }
-            field.value += action.value[offset++];
-            field.dispatchEvent(new Event("input", { bubbles: true }));
-          }, 55);
-        }, 900);
-      }, 900);
-    };
-    scanPage();
-  }, 400);
-}
-
-function performJudgeTourFollowup(index, followup, pointer) {
-  if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-  const field = visibleJudgeTourTarget(followup.fieldTarget);
-  const select = visibleJudgeTourTarget(followup.selectTarget);
-  const submit = visibleJudgeTourTarget(followup.submitTarget);
-  const finish = () => waitForJudgeTourResult(index, followup.resultTarget, 0, followup.sequence?.length
-    ? () => performJudgeTourSequence(index, followup.sequence, pointer)
-    : null);
-  const submitForm = () => {
-    if (select && followup.selectValue !== undefined) {
-      select.value = followup.selectValue;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    if (!submit) return finish();
-    document.querySelectorAll("[data-judge-tour-target]").forEach((element) => element.removeAttribute("data-judge-tour-target"));
-    submit.setAttribute("data-judge-tour-target", "");
-    submit.scrollIntoView({ behavior: "smooth", block: "center" });
-    const rect = submit.getBoundingClientRect();
-    pointer.querySelector("span").textContent = "提交并确认结果";
-    pointer.style.left = `${Math.min(window.innerWidth - 28, Math.max(12, rect.left + rect.width * .55))}px`;
-    pointer.style.top = `${Math.min(window.innerHeight - 80, Math.max(12, rect.top + rect.height * .55))}px`;
-    pointer.classList.add("is-clicking");
-    judgeTour.actionTimer = setTimeout(() => {
-      pointer.classList.remove("is-clicking");
-      submit.click();
-      finish();
-    }, 520);
-  };
-  if (!field || !followup.value) return submitForm();
-  field.focus();
-  field.value = "";
-  let offset = 0;
-  setJudgeTourActionPhase("acting", "正在填写演示表单");
-  judgeTour.typingTimer = setInterval(() => {
-    if (!judgeTour.active || judgeTour.index !== index || offset >= followup.value.length) {
-      clearInterval(judgeTour.typingTimer);
-      judgeTour.typingTimer = null;
-      if (offset >= followup.value.length) {
-        field.dispatchEvent(new Event("change", { bubbles: true }));
-        submitForm();
-      }
-      return;
-    }
-    field.value += followup.value[offset++];
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-  }, 45);
-}
-
-function performJudgeTourSequence(index, sequence, pointer, offset = 0) {
-  if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-  if (offset >= sequence.length) return completeJudgeTourAction(index);
-  const item = sequence[offset];
-  const continueSequence = () => {
-    if (item.role) {
-      setActiveRole(item.role);
-      renderRoute();
-      renderJudgeTourController();
-    }
-    judgeTour.actionTimer = setTimeout(() => {
-    const target = visibleJudgeTourTarget(item.target);
-    if (!target) return setJudgeTourActionPhase("blocked", "后续闭环控件未出现，请手动检查");
-    document.querySelectorAll("[data-judge-tour-target]").forEach((element) => element.removeAttribute("data-judge-tour-target"));
-    target.setAttribute("data-judge-tour-target", "");
-    target.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-    const rect = target.getBoundingClientRect();
-    pointer.querySelector("span").textContent = item.label || "继续完成闭环";
-    pointer.style.left = `${Math.min(window.innerWidth - 28, Math.max(12, rect.left + rect.width * .55))}px`;
-    pointer.style.top = `${Math.min(window.innerHeight - 80, Math.max(12, rect.top + rect.height * .55))}px`;
-    setJudgeTourActionPhase("acting", `正在执行：${item.label || "继续完成闭环"}`);
-    pointer.classList.add("is-clicking");
-    judgeTour.actionTimer = setTimeout(() => {
-      pointer.classList.remove("is-clicking");
-      const currentTarget = visibleJudgeTourTarget(item.target);
-      if (!currentTarget) return setJudgeTourActionPhase("blocked", "后续闭环控件已更新，请手动检查");
-      currentTarget.click();
-      waitForJudgeTourResult(index, item.resultTarget, 0, () => performJudgeTourSequence(index, sequence, pointer, offset + 1));
-    }, 520);
-    }, item.role ? 320 : 160);
-  };
-  if (item.role && item.role !== activeRoleId) return showJudgeTourRoleSwitch(index, item.role, continueSequence);
-  continueSequence();
-}
-
-function waitForJudgeTourResult(index, selector, attempts = 0, onReady = null) {
-  if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-  if (!selector || visibleJudgeTourTarget(selector)) return onReady ? onReady() : completeJudgeTourAction(index);
-  if (attempts >= 40) return setJudgeTourActionPhase("blocked", "操作已执行，但结果区域未出现，请手动检查");
-  judgeTour.actionTimer = setTimeout(() => waitForJudgeTourResult(index, selector, attempts + 1, onReady), 100);
-}
-
-function completeJudgeTourAction(index) {
-  if (!judgeTour.active || judgeTour.paused || judgeTour.index !== index) return;
-  setJudgeTourActionPhase("complete", "动作完成，停留讲解后进入下一步");
-  scheduleJudgeTourStep();
-}
-
-function scheduleJudgeTourStep() {
-  clearTimeout(judgeTour.timer);
-  if (!judgeTour.active || judgeTour.paused) return;
-  judgeTour.timer = setTimeout(() => judgeTour.index >= JUDGE_TOUR_STEPS.length - 1 ? showJudgeTourSummary() : setJudgeTourStep(judgeTour.index + 1), JUDGE_TOUR_RESULT_HOLD);
-}
-
-function showJudgeTourSummary() {
-  if (!judgeTour.active) return;
-  document.querySelector("#judge-tour-summary")?.showModal();
-}
-
-function showJudgeTourRoleSwitch(index, roleId, onComplete) {
-  const actor = document.querySelector("#demo-actor");
-  const pointer = document.querySelector("#judge-tour-pointer");
-  if (!actor || !pointer || roleId === activeRoleId) {
-    setActiveRole(roleId);
-    onComplete();
-    return;
+async function waitForJudgeTourTarget(session, selector, actionable = false) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    await judgeTourWait(session, 50);
+    const target = visibleJudgeTourTarget(selector);
+    if (target && (!actionable || !target.matches(":disabled, [aria-disabled='true']"))) return target;
   }
-  const label = roleDefinition(roleId)?.label || roleId;
-  const rect = actor.getBoundingClientRect();
-  actor.setAttribute("data-judge-tour-target", "");
-  pointer.hidden = false;
-  pointer.dataset.pointerStage = "role-switch";
-  pointer.querySelector("span").textContent = `切换为${label}`;
-  pointer.style.left = `${Math.max(12, rect.left + rect.width * .62)}px`;
-  pointer.style.top = `${Math.max(12, rect.top + rect.height * .62)}px`;
-  setJudgeTourActionPhase("role", `现在切换到${label}`);
-  judgeTour.actionTimer = setTimeout(() => {
-    if (!judgeTour.active || judgeTour.index !== index) return;
-    pointer.classList.add("is-clicking");
-    judgeTour.actionTimer = setTimeout(() => {
-      pointer.classList.remove("is-clicking");
-      actor.removeAttribute("data-judge-tour-target");
-      setActiveRole(roleId);
-      onComplete();
-    }, 360);
-  }, 900);
+  throw new Error(`控件或结果尚未就绪：${selector}`);
 }
 
-function setJudgeTourStep(index) {
-  if (!judgeTour.active || index < 0 || index >= JUDGE_TOUR_STEPS.length) return;
-  clearTimeout(judgeTour.timer);
+async function focusJudgeTourTarget(session, target, label) {
   clearJudgeTourActor();
-  judgeTour.index = index;
-  judgeTour.stepStartedAt = Date.now();
-  judgeTour.actionPhase = "准备演示动作";
-  const controller = document.querySelector("#judge-tour");
-  if (controller) controller.dataset.actionPhase = "ready";
-  const step = JUDGE_TOUR_STEPS[index];
-  renderJudgeTourController();
-  const enterStep = () => {
-    setActiveRole(step.role);
-    if (judgeScenarioRuntime) judgeScenarioRuntime.jumpTo(step.source[1]);
-    prepareJudgeTourStep(index);
-    if (location.hash !== step.route) history.replaceState(null, "", step.route);
-    judgeTour.actionPhase = judgeTour.paused ? "演示已暂停" : "准备演示动作";
-    const controller = document.querySelector("#judge-tour");
-    if (controller) controller.dataset.actionPhase = "ready";
+  syncJudgeTourLayer();
+  setJudgeTourActionPhase("scrolling", label);
+  target.setAttribute("data-judge-tour-target", "");
+  target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  await judgeTourWait(session, 650);
+  const rect = target.getBoundingClientRect();
+  const panel = document.getElementById("judge-tour");
+  // Use the opposite corner when a control would be covered.
+  panel.style.left = rect.left < 520 && rect.bottom > innerHeight - 300 ? "auto" : "24px";
+  panel.style.right = panel.style.left === "auto" ? "24px" : "auto";
+  const pointer = document.getElementById("judge-tour-pointer");
+  pointer.hidden = false;
+  pointer.querySelector("span").textContent = label;
+  pointer.style.left = `${Math.max(12, Math.min(innerWidth - 30, rect.left + Math.min(rect.width / 2, 120)))}px`;
+  pointer.style.top = `${Math.max(90, Math.min(innerHeight - 60, rect.top + Math.min(rect.height / 2, 40)))}px`;
+  await judgeTourWait(session, 450);
+}
+
+async function performJudgeTourAction(session, action) {
+  for (const item of action.before || []) await performJudgeTourAction(session, { kind: "click", ...item });
+  if (action.role && action.role !== activeRoleId) {
+    setJudgeTourActionPhase("role", `切换为${roleDefinition(action.role).label}`);
+    await judgeTourWait(session, 450);
+    setActiveRole(action.role);
     renderRoute();
-    renderJudgeTourController();
-    if (!judgeTour.paused) judgeTour.actionTimer = setTimeout(() => performJudgeTourAction(index), JUDGE_TOUR_NAV_HOLD);
-  };
-  showJudgeTourRoleSwitch(index, step.role, enterStep);
+  }
+  const selector = action.kind === "inspect" && !visibleJudgeTourTarget(action.target) ? action.fallback : action.target;
+  let target = await waitForJudgeTourTarget(session, selector, action.kind !== "inspect");
+  await focusJudgeTourTarget(session, target, action.label || "继续操作");
+  setJudgeTourActionPhase("acting", action.label || "正在操作");
+  if (action.kind === "fill") {
+    target.focus();
+    target.value = "";
+    for (const character of action.value) {
+      await judgeTourWait(session, 45);
+      target.value += character;
+      target.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    target.dispatchEvent(new Event("change", { bubbles: true }));
+  } else if (action.kind === "inspect") {
+    await judgeTourWait(session, 1500);
+  } else {
+    target = await waitForJudgeTourTarget(session, selector, true);
+    document.getElementById("judge-tour-pointer").classList.add("is-clicking");
+    target.click();
+    await judgeTourWait(session, 300);
+  }
+  const after = action.after || {};
+  if (after.fieldTarget) await performJudgeTourAction(session, { kind: "fill", target: after.fieldTarget, value: after.value, label: "填写现场口述" });
+  if (after.selectTarget) {
+    const select = await waitForJudgeTourTarget(session, after.selectTarget, true);
+    select.value = after.selectValue;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  if (after.submitTarget) await performJudgeTourAction(session, { kind: "click", target: after.submitTarget, label: "提交并核对结果" });
+  if (action.resultTarget || after.resultTarget) {
+    const result = await waitForJudgeTourTarget(session, action.resultTarget || after.resultTarget);
+    result.scrollIntoView({ behavior: "smooth", block: "center" });
+    await judgeTourWait(session, 500);
+  }
+  for (const item of after.sequence || []) await performJudgeTourAction(session, { kind: "click", ...item });
+}
+
+async function runJudgeTour(session) {
+  try {
+    for (let index = 0; index < JUDGE_TOUR_STEPS.length; index++) {
+      await judgeTourWait(session, 50);
+      session.index = index;
+      session.phase = "ready";
+      session.skipHold = false;
+      const step = JUDGE_TOUR_STEPS[index];
+      clearJudgeTourActor();
+      document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+      syncJudgeTourLayer();
+      prepareJudgeTourStep(index);
+      const roleChanged = activeRoleId !== step.role;
+      const routeChanged = location.hash.split("?")[0] !== step.route.split("?")[0];
+      setActiveRole(step.role);
+      if (routeChanged) history.replaceState(null, "", step.route);
+      if (routeChanged || roleChanged || index === 0) renderRoute();
+      setJudgeTourActionPhase("ready", step.action.label);
+      await judgeTourWait(session, 500);
+      await performJudgeTourAction(session, step.action);
+      session.completedSteps.push(step.id);
+      clearJudgeTourActor();
+      setJudgeTourActionPhase("complete", "结果已确认，可暂停讲解");
+      for (let hold = 0; hold < JUDGE_TOUR_RESULT_HOLD / 50 && !session.skipHold; hold++) await judgeTourWait(session, 50);
+    }
+    clearJudgeTourActor();
+    syncJudgeTourLayer();
+    document.getElementById("judge-tour-summary").showModal();
+  } catch (error) {
+    if (judgeTour === session && session.active) {
+      session.paused = true;
+      setJudgeTourActionPhase("blocked", `演示已停住：${error.message}。可退出后检查，或从头重试。`);
+    }
+  }
 }
 
 function startJudgeTour() {
   if (judgeTour.active) return;
   judgeTour = {
-    active: true, paused: false, index: 0, stepStartedAt: Date.now(), actionPhase: "准备演示动作", timer: null, actionTimer: null, typingTimer: null,
+    active: true, paused: false, index: 0, phase: "ready", actionPhase: "准备演示", completedSteps: [],
     restore: {
       role: activeRoleId, hash: location.hash || "#/home",
       incident: structuredClone(incidentBackend), copilot: structuredClone(copilotState), monitoring: structuredClone(monitoringState), radioCommand: structuredClone(radioCommandState),
-      dynamicIssues: structuredClone(dynamicIssues),
-      selectedCompanyId, selectedIssueId, selectedSignalEventId, selectedIncidentId, selectedInboxId, terminalStationId, terminalOwnerName, rectificationEvidence,
+      dynamicIssues: structuredClone(dynamicIssues), inspectCapture: structuredClone({ ...inspectCapture, recognition: null }),
+      selectedCompanyId, selectedIssueId, selectedSignalEventId, selectedIncidentId, selectedInboxId, terminalStationId, terminalOwnerName, rectificationEvidence, workflowStarted,
     },
   };
   stopIncidentBackend();
   stopMonitoringBackend();
+  incidentBackend.inbox = [];
+  incidentBackend.repairDrafts = [];
+  monitoringState.events = window.FireGuardEngine.monitoringEvents();
+  monitoringState.tab = "location";
+  initializeLocalIncidentDemo();
   document.body.classList.add("judge-tour-active");
-  setJudgeTourStep(0);
+  renderJudgeTourController();
+  runJudgeTour(judgeTour);
 }
 
 function stopJudgeTour() {
   if (!judgeTour.active) return;
-  clearTimeout(judgeTour.timer);
-  clearJudgeTourActor();
   const restore = judgeTour.restore;
-  judgeTour = { active: false, paused: false, index: 0, stepStartedAt: 0, actionPhase: "准备演示", timer: null, actionTimer: null, typingTimer: null, restore: null };
+  judgeTour.active = false;
+  clearJudgeTourActor();
+  for (const id of ["judge-tour", "judge-tour-pointer"]) document.body.append(document.getElementById(id));
+  document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
   document.body.classList.remove("judge-tour-active");
   incidentBackend = restore.incident;
   copilotState = restore.copilot;
   monitoringState = restore.monitoring;
   radioCommandState = restore.radioCommand;
   dynamicIssues = restore.dynamicIssues;
-  ({ selectedCompanyId, selectedIssueId, selectedSignalEventId, selectedIncidentId, selectedInboxId, terminalStationId, terminalOwnerName, rectificationEvidence } = restore);
+  inspectCapture = restore.inspectCapture;
+  ({ selectedCompanyId, selectedIssueId, selectedSignalEventId, selectedIncidentId, selectedInboxId, terminalStationId, terminalOwnerName, rectificationEvidence, workflowStarted } = restore);
   setActiveRole(restore.role);
   renderJudgeTourController();
-  if (location.hash !== restore.hash) history.replaceState(null, "", restore.hash);
+  history.replaceState(null, "", restore.hash);
   renderRoute();
 }
 
 function bindJudgeTourControls() {
-  document.querySelector("#judge-tour")?.addEventListener("click", (event) => {
-    const chapterStart = event.target.closest("[data-judge-tour-chapter]")?.dataset.judgeTourChapter;
-    if (chapterStart !== undefined) return setJudgeTourStep(Number(chapterStart));
-    const action = event.target.closest("[data-judge-tour-action]")?.dataset.judgeTourAction;
-    if (!action) return;
+  document.getElementById("judge-tour-summary").addEventListener("cancel", event => { event.preventDefault(); stopJudgeTour(); });
+  document.getElementById("judge-tour").addEventListener("click", event => {
+    const button = event.target.closest("[data-judge-tour-action]");
+    if (!button || button.disabled) return;
+    const action = button.dataset.judgeTourAction;
     if (action === "exit") return stopJudgeTour();
-    if (action === "previous") return setJudgeTourStep(judgeTour.index - 1);
-    if (action === "next") return setJudgeTourStep(judgeTour.index + 1);
+    if (action === "restart") { stopJudgeTour(); return startJudgeTour(); }
+    if (action === "next") { if (judgeTour.phase === "complete") judgeTour.skipHold = true; return; }
     judgeTour.paused = !judgeTour.paused;
-    if (judgeTour.paused) {
-      clearJudgeTourActor();
-      judgeTour.actionPhase = "演示已暂停";
-    }
-    else performJudgeTourAction(judgeTour.index);
     renderJudgeTourController();
   });
-  document.querySelector("#judge-tour-summary")?.addEventListener("click", (event) => {
+  document.getElementById("judge-tour-summary").addEventListener("click", event => {
     const action = event.target.closest("[data-judge-summary-action]")?.dataset.judgeSummaryAction;
     if (!action) return;
-    document.querySelector("#judge-tour-summary").close();
-    if (action === "restart") {
-      stopJudgeTour();
-      return startJudgeTour();
-    }
-    if (action === "exit") stopJudgeTour();
+    stopJudgeTour();
+    if (action === "restart") startJudgeTour();
   });
 }
-
 window.addEventListener("fireguard:enterprise-selected", (event) => {
   if (!companies.some((company) => company.id === event.detail?.id)) return;
   selectedCompanyId = event.detail.id;

@@ -82,10 +82,10 @@ body.judge-tour-active #app { padding-bottom: 0; }
 .judge-tour-progress { position: absolute; top: 0; right: 0; left: 0; height: 4px; overflow: hidden; background: #e8e5ee; }
 .judge-tour-progress span { display: block; height: 100%; background: var(--violet); transition: width .35s ease-out; }
 .judge-tour-chapters { display: flex; grid-column: 1 / -1; gap: 6px; overflow-x: auto; }
-.judge-tour-chapters button { min-height: 28px; flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); background: #f7f6f9; cursor: pointer; font-size: 9px; font-weight: 740; }
-.judge-tour-chapters button[aria-current="step"] { border-color: var(--violet); color: #fff; background: var(--violet); }
+.judge-tour-chapters span { min-height: 28px; flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); background: #f7f6f9; font-size: 10px; font-weight: 740; }
+.judge-tour-chapters span[aria-current="step"] { border-color: var(--violet); color: #fff; background: var(--violet); }
 .judge-tour-step { display: grid; gap: 6px; align-self: stretch; align-content: center; padding-right: 20px; border-right: 1px solid var(--line); }
-.judge-tour-step span { font-size: 17px; font-weight: 780; letter-spacing: -.03em; }
+.judge-tour-step span { font-size: 14px; font-weight: 780; letter-spacing: -.03em; white-space: nowrap; }
 .judge-tour-step small { color: var(--violet); font-size: 9px; font-weight: 760; }
 .judge-tour-copy { min-width: 0; }
 .judge-tour-copy > small { color: var(--red); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
