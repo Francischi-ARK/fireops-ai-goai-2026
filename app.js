@@ -779,7 +779,7 @@ const JUDGE_TOUR_CHAPTERS = [
   { id: "maintenance", label: "02 误报转维保", start: 9, end: 10 },
   { id: "inspection", label: "03 巡查整改复查", start: 11, end: 14 },
 ];
-const JUDGE_TOUR_RESULT_HOLD = 1800;
+const JUDGE_TOUR_RESULT_HOLD = 1200;
 let judgeTour = { active: false, paused: false, index: 0, stepStartedAt: 0, actionPhase: "准备演示", timer: null, actionTimer: null, typingTimer: null, restore: null };
 let reviewState = { meetingConfirmed: false, reportConfirmed: false };
 let rectificationEvidence = null;
@@ -935,7 +935,7 @@ function applyRoleActionPermissions() {
     element.title = "隐患派发和复查由防火巡查人员执行";
   });
   if (!restricted || app.querySelector(".role-scope-notice")) return;
-  app.firstElementChild?.insertAdjacentHTML("afterbegin", `<div class="role-scope-notice" role="status"><i data-lucide="eye"></i><span><strong>${escapeHtml(activeRoleDefinition().label)}查看模式</strong>本页有 ${restricted} 个操作属于其他岗位，已按权限禁用。</span></div>`);
+  app.firstElementChild?.insertAdjacentHTML("afterbegin", `<div class="role-scope-notice" role="status"><i data-lucide="shield-check"></i><span><strong>当前岗位：${escapeHtml(activeRoleDefinition().label)}</strong>可操作本岗位按钮；另有 ${restricted} 项需由其他岗位完成，已显示为灰色。</span></div>`);
 }
 
 function routeHash(root, context = {}) {
@@ -943,16 +943,20 @@ function routeHash(root, context = {}) {
   return `#/${root}${params.size ? `?${params}` : ""}`;
 }
 
+function recordId(value) {
+  return value && /^\d+$/.test(value) ? Number(value) : value;
+}
+
 function applyRouteContext(params) {
   const enterpriseId = params.get("enterprise_id");
   if (enterpriseId && companies.some((company) => company.id === enterpriseId)) selectedCompanyId = enterpriseId;
-  const eventId = Number(params.get("event_id"));
+  const eventId = recordId(params.get("event_id"));
   if (eventId) selectedSignalEventId = eventId;
-  const workorderId = Number(params.get("workorder_id"));
+  const workorderId = recordId(params.get("workorder_id"));
   if (workorderId) selectedInboxId = `workorder-${workorderId}`;
   const findingId = Number(params.get("finding_id"));
   if (findingId) selectedIssueId = `finding-${findingId}`;
-  const incidentId = Number(params.get("incident_id"));
+  const incidentId = recordId(params.get("incident_id"));
   if (incidentId) selectedIncidentId = incidentId;
   const crewId = params.get("crew_id");
   if (crewId && CREW_OPTIONS.some((crew) => crew.id === crewId)) terminalStationId = crewId;
@@ -1414,11 +1418,11 @@ function applyLocalIncidentAction(path, body) {
   }
   if (incident) {
     selectedIncidentId = incident.id;
-    if (copilotState.run) copilotState.run.incident_id = incident.id;
+    if (copilotState.run && incident.source_event_id === copilotState.eventId) copilotState.run.incident_id = incident.id;
     if (incident.dispatch) {
       incidentBackend.tasks = incidentBackend.incidents.filter(item => item.dispatch);
       selectedInboxId = `dispatch-${incident.dispatch.id}`;
-      incidentBackend.inbox = [{ inbox_id: selectedInboxId, source: "incident_dispatch", dispatch_id: incident.dispatch.id, incident_id: incident.id, kind: "response", enterprise_name: incident.enterprise_name, summary: "火警处置任务", status: incident.dispatch.status }, ...incidentBackend.inbox.filter(item => item.inbox_id !== selectedInboxId)];
+      incidentBackend.inbox = [{ inbox_id: selectedInboxId, source: "incident_dispatch", dispatch_id: incident.dispatch.id, incident_id: incident.id, crew_id: incident.dispatch.station_id, kind: "response", enterprise_name: incident.enterprise_name, summary: "火警处置任务", status: incident.dispatch.status }, ...incidentBackend.inbox.filter(item => item.inbox_id !== selectedInboxId)];
     }
   }
   return { incident };
@@ -1501,6 +1505,8 @@ function incidentCommandTemplate() {
   const onsiteFeedback = signal?.onsite_feedback;
   const onsiteResult = onsiteFeedback?.payload?.result;
   const incident = incidentBackend.incidents.find((item) => item.id === selectedIncidentId) || incidentBackend.incidents[0];
+  if (signal) selectedSignalEventId = signal.monitoring_event_id;
+  if (incident) selectedIncidentId = incident.id;
   // 火警处置只派微型消防站；维保组（crew-wb-*）走维修/维保工单，不进处置派单下拉。
   const stations = incident
     ? incidentBackend.stations.filter((item) => item.district === incident.district && String(item.id).startsWith("crew-wx"))
@@ -1544,9 +1550,10 @@ function incidentCommandTemplate() {
         <aside class="incident-dispatch" aria-label="班组派单与时间线">
           <h2>片区处置力量</h2>
           ${incident && !incident.dispatch ? availableStation
-            ? `<select id="dispatch-station">${stations.map((item) => `<option value="${item.id}" ${item.status !== "available" ? "disabled" : ""}>${escapeHtml(item.name)} · ${window.FireGuardEngine.stationStatusLabel(item.status)}</option>`).join("")}</select><button type="button" class="dispatch-button" data-action="dispatch-incident">派发专职消防队</button><button type="button" class="dispatch-button dispatch-secondary" data-action="notify-incident-ert">通知本车间 ERT</button>`
+            ? `<select id="dispatch-station">${stations.map((item) => `<option value="${item.id}" ${item.status !== "available" ? "disabled" : ""}>${escapeHtml(item.name)} · ${window.FireGuardEngine.stationStatusLabel(item.status)}</option>`).join("")}</select><button type="button" class="dispatch-button" data-action="dispatch-incident">派发专职消防队</button>`
             : `<div class="dispatch-card"><strong>当前片区班组正在执行${occupyingIncident ? `事件 #${occupyingIncident.id}` : "其他任务"}</strong><span>${escapeHtml(occupiedStation?.name || "处置班组")}释放后，本事件才能派发。</span></div>${workflowState?.crewId ? `<button type="button" class="dispatch-button" data-workflow-continue data-actor="${workflowState.actor}" data-crew-id="${workflowState.crewId}" data-route="${workflowState.route}">进入占用班组的当前任务</button>` : `<a class="workflow-inline-link" href="#/incidents?view=progress">查看处置进度</a>`}`
-            : incident?.dispatch ? `<div class="dispatch-card"><strong>${escapeHtml(incident.dispatch.station_name)}</strong><span>${window.FireGuardEngine.incidentStatusLabel(incident.status)}</span></div>${ertNotified ? ertAcknowledged ? `<div class="dispatch-card ert-card"><strong>车间 ERT 已签收</strong><span>增援记录已写入事件时间线</span></div>` : `<button type="button" class="dispatch-button dispatch-secondary" data-action="ack-incident-ert">ERT 签收增援</button>` : ""}${incident.report && incident.status !== "closed" ? `${isJudgeIncident ? `<div class="judge-gate"><b>人工闸门 3/3</b><span>值班员核验现场反馈后归档，AI 不代替最终决定。</span></div>` : ""}<button type="button" class="dispatch-button" data-action="close-incident">核验反馈并归档</button>` : isJudgeIncident && incident.status === "closed" ? `<div class="judge-complete"><strong>评委演示闭环完成</strong><span>报警、证据、人工审批、班组反馈与归档均已写入审计时间线。</span></div>` : ""}` : signal ? `<section class="incident-guidance"><strong>推荐核实路线</strong><span>${escapeHtml(verificationRoute)}</span><small>现场确认后才生成处置力量与事件时间线</small></section>` : `<div class="incident-empty">当前没有待处置事件</div>`}
+            : incident?.dispatch ? `<div class="dispatch-card"><strong>${escapeHtml(incident.dispatch.station_name)}</strong><span>${window.FireGuardEngine.incidentStatusLabel(incident.status)}</span></div>${incident.report && incident.status !== "closed" ? `${isJudgeIncident ? `<div class="judge-gate"><b>人工闸门 3/3</b><span>值班员核验现场反馈后归档，AI 不代替最终决定。</span></div>` : ""}<button type="button" class="dispatch-button" data-action="close-incident">核验反馈并归档</button>` : isJudgeIncident && incident.status === "closed" ? `<div class="judge-complete"><strong>评委演示闭环完成</strong><span>报警、证据、人工审批、班组反馈与归档均已写入审计时间线。</span></div>` : ""}` : signal ? `<section class="incident-guidance"><strong>推荐核实路线</strong><span>${escapeHtml(verificationRoute)}</span><small>现场确认后才生成处置力量与事件时间线</small></section>` : `<div class="incident-empty">当前没有待处置事件</div>`}
+          ${incident && incident.status !== "closed" ? !ertNotified ? `<button type="button" class="dispatch-button dispatch-secondary" data-action="notify-incident-ert">通知本车间 ERT</button>` : !ertAcknowledged ? `<button type="button" class="dispatch-button dispatch-secondary" data-action="ack-incident-ert">ERT 签收增援</button>` : `<div class="dispatch-card ert-card"><strong>车间 ERT 已签收</strong><span>增援记录已写入事件时间线</span></div>` : ""}
           <h2>事件时间线</h2>${incident ? timelineTemplate(incident) : `<section class="incident-guidance"><strong>确认后生成事件时间线</strong><span>报警接入 → 派巡查 → 现场反馈 → 人工确认</span><small>现在仍停留在人工核实闸门，不提前生成处置记录。</small></section>`}
         </aside>
       </div>
@@ -1582,9 +1589,10 @@ function maintenanceOperationsTemplate() {
 }
 
 function stationTerminalTemplate() {
-  const inbox = incidentBackend.inbox || [];
+  const inbox = (incidentBackend.inbox || []).filter(item => MONITORING_API_BASE && !judgeTour.active || item.crew_id === terminalStationId);
   const activeCrew = CREW_OPTIONS.find((crew) => crew.id === terminalStationId) || CREW_OPTIONS[0];
   const selected = inbox.find((item) => item.inbox_id === selectedInboxId) || inbox[0];
+  selectedInboxId = selected?.inbox_id || null;
   const task = selected?.source === "incident_dispatch"
     ? incidentBackend.tasks.find((item) => item.dispatch?.id === selected.dispatch_id)
       || incidentBackend.tasks.find((item) => item.id === selected.incident_id)
@@ -1597,7 +1605,7 @@ function stationTerminalTemplate() {
       <header class="station-console-header">
         <div>
           <span>CREW TERMINAL / UNIFIED INBOX</span>
-          <h1 id="station-console-title">${escapeHtml(incidentBackend.station?.name || "处置 / 维保任务终端")}</h1>
+          <h1 id="station-console-title">${escapeHtml(activeCrew.label)}任务终端</h1>
           <p>统一收件箱：处置派单 + 维修/维保/整改工单</p>
         </div>
         <label class="crew-switch">班组
@@ -1613,12 +1621,12 @@ function stationTerminalTemplate() {
           ${inbox.length ? inbox.map((item) => `
             <button type="button" data-inbox-select="${item.inbox_id}" class="${item.inbox_id === selected?.inbox_id ? "active" : ""}">
               <strong>${kindLabel[item.kind] || item.kind} · ${escapeHtml(item.enterprise_name || "")}</strong>
-              <span>${escapeHtml((item.summary || "").slice(0, 40))} · ${escapeHtml(workorderStatusLabel(item.status, item.kind))}</span>
+              <span>${escapeHtml((item.summary || "").slice(0, 40))} · ${escapeHtml(item.source === "incident_dispatch" ? window.FireGuardEngine.incidentStatusLabel(({ issued: "dispatched", completed: "closed" })[item.status] || item.status) : workorderStatusLabel(item.status, item.kind))}</span>
             </button>
           `).join("") : `<div class="incident-empty">暂无派发工单</div>`}
         </aside>
         <main class="station-task-detail">
-          ${!selected ? `<div class="guided-empty station-empty"><strong>${escapeHtml(activeCrew.label)}当前没有待办任务</strong><p>处置台派单后，任务会自动进入对应消防站或维保组，无需人工查找。</p><a class="primary-action" href="#/incidents">返回应急处置台</a></div>` : ""}
+          ${!selected ? `<div class="guided-empty station-empty"><strong>${escapeHtml(activeCrew.label)}当前没有待办任务</strong><p>处置台派单后，任务会自动进入对应消防站或维保组，无需人工查找。</p><a class="primary-action" href="#/incidents?view=command">返回应急处置台</a></div>` : ""}
           ${selected?.source === "incident_dispatch" && task ? `
             <div class="incident-title-row"><div><span>任务 #${task.dispatch.id}</span><h2>${escapeHtml(task.enterprise_name)}</h2><p>${escapeHtml(task.response_brief.address)}</p></div><strong>${task.report && task.status !== "closed" ? "待核验归档" : window.FireGuardEngine.incidentStatusLabel(task.status)}</strong></div>
             <section class="station-brief">${task.response_brief.items.map((item) => `<div><strong>${escapeHtml(item.text)}</strong><small>${escapeHtml(item.sources.map(businessSourceLabel).join("、"))}</small></div>`).join("")}<p>${escapeHtml(task.response_brief.disclaimer)}</p></section>
@@ -2492,6 +2500,10 @@ function renderRoute() {
   const route = routePath.split("/");
   applyRouteContext(new URLSearchParams(queryString));
   let root = route[0] || "home";
+  if (!judgeTour.active && ((root === "copilot" && ["fire_patrol", "workshop_ert", "full_time_fire_brigade"].includes(activeRoleId)) || (root === "incidents" && activeRoleId === "full_time_fire_brigade" && !queryString))) {
+    history.replaceState(null, "", roleTaskRoute());
+    return renderRoute();
+  }
   if (root === "workbench") {
     root = "inspections";
     history.replaceState(null, "", "#/inspections");
@@ -2603,13 +2615,13 @@ function bindSpatialActions() {
 function bindDynamicActions() {
   bindSpatialActions();
   app.querySelectorAll("[data-signal-select]").forEach((button) => button.addEventListener("click", () => {
-    selectedSignalEventId = button.dataset.signalSelect; renderRoute();
+    selectedSignalEventId = recordId(button.dataset.signalSelect); renderRoute();
   }));
   app.querySelectorAll("[data-incident-select]").forEach((button) => button.addEventListener("click", () => {
-    selectedIncidentId = button.dataset.incidentSelect; renderRoute();
+    selectedIncidentId = recordId(button.dataset.incidentSelect); renderRoute();
   }));
   app.querySelectorAll("[data-station-task]").forEach((button) => button.addEventListener("click", () => {
-    selectedStationTaskId = Number(button.dataset.stationTask); renderRoute();
+    selectedStationTaskId = recordId(button.dataset.stationTask); renderRoute();
   }));
   app.querySelectorAll("[data-inbox-select]").forEach((button) => button.addEventListener("click", () => {
     selectedInboxId = button.dataset.inboxSelect;
@@ -2620,6 +2632,9 @@ function bindDynamicActions() {
   document.querySelector("#terminal-crew-select")?.addEventListener("change", (event) => {
     terminalStationId = event.target.value;
     selectedInboxId = null;
+    selectedStationTaskId = null;
+    history.replaceState(null, "", routeHash("station", { crew_id: terminalStationId }));
+    renderRoute();
     scheduleIncidentRefresh();
   });
   document.querySelector("#terminal-owner-select")?.addEventListener("change", (event) => {
@@ -2699,7 +2714,7 @@ function bindDynamicActions() {
   }));
   app.querySelectorAll("[data-hub-signal]").forEach((button) => button.addEventListener("click", () => {
     copilotState.bindSource = "hub";
-    copilotState.hubEventId = Number(button.dataset.hubSignal);
+    copilotState.hubEventId = recordId(button.dataset.hubSignal);
     copilotState.hubEnterpriseId = button.dataset.hubEnterprise || null;
     renderRoute();
   }));
@@ -2767,7 +2782,7 @@ function bindDynamicActions() {
       return;
     }
     if (button.dataset.action === "diagnose-event-copilot") {
-      bindHubSignal(Number(button.dataset.eventId), button.dataset.enterpriseId, "C-controller-fault-diagnosis");
+      bindHubSignal(recordId(button.dataset.eventId), button.dataset.enterpriseId, "C-controller-fault-diagnosis");
       return;
     }
     handleAction(button.dataset.action, button.dataset.issueId, button);
@@ -2776,13 +2791,14 @@ function bindDynamicActions() {
   app.querySelectorAll("[data-workflow-continue]").forEach((button) => button.addEventListener("click", () => {
     const actor = button.dataset.actor;
     if (actor) setDemoActor(actor);
-    if (button.dataset.incidentId) selectedIncidentId = Number(button.dataset.incidentId);
+    if (button.dataset.incidentId) selectedIncidentId = recordId(button.dataset.incidentId);
     if (button.dataset.crewId) {
       terminalStationId = button.dataset.crewId;
       selectedInboxId = null;
       selectedStationTaskId = null;
     }
     location.hash = button.dataset.route || "#/incidents?view=progress";
+    renderRoute();
     scheduleIncidentRefresh();
   }));
 
@@ -3617,6 +3633,20 @@ function handleAction(action, issueId, sourceElement) {
   console.error(`Unhandled UI action: ${action}`);
 }
 
+function roleTaskRoute() {
+  const pending = incidentBackend.signals.filter(item => item.verification_status === "pending");
+  const signal = pending.find(item => item.monitoring_event_id === selectedSignalEventId && item.patrol_assignment && !item.onsite_feedback)
+    || pending.find(item => item.patrol_assignment && !item.onsite_feedback) || pending[0];
+  const open = incidentBackend.incidents.filter(item => item.status !== "closed");
+  const incident = open.find(item => item.id === selectedIncidentId) || open[0] || incidentBackend.incidents.find(item => item.id === selectedIncidentId);
+  if (activeRoleId === "fire_patrol") return routeHash("incidents", { event_id: signal?.monitoring_event_id });
+  if (activeRoleId === "full_time_fire_brigade") {
+    const task = incident?.dispatch ? incident : open.find(item => item.dispatch);
+    return routeHash("station", { incident_id: task?.id, crew_id: task?.dispatch?.station_id || "crew-wx-01" });
+  }
+  return routeHash("incidents", { incident_id: incident?.id, event_id: signal?.monitoring_event_id });
+}
+
 function bindHeaderActions() {
   document.querySelectorAll(".app-header [data-action]").forEach((button) => button.addEventListener("click", () => handleAction(button.dataset.action)));
   const actor = document.querySelector("#demo-actor");
@@ -3626,8 +3656,10 @@ function bindHeaderActions() {
     setActiveRole(actor.value);
     showToast(`已切换演示身份：${actor.options[actor.selectedIndex].text}`);
     const root = (location.hash || "#/home").replace(/^#\//, "").split(/[/?]/)[0] || "home";
-    if (root !== "home" && !activeRoleDefinition().modules.includes(routeModule(root))) location.hash = "#/home";
-    else renderRoute();
+    if (["copilot", "incidents", "station", "workflow"].includes(root) && ["control_room_operator", "fire_patrol", "workshop_ert", "full_time_fire_brigade"].includes(activeRoleId)) {
+      location.hash = roleTaskRoute();
+    } else if (root !== "home" && !activeRoleDefinition().modules.includes(routeModule(root))) location.hash = "#/home";
+    renderRoute();
   });
 }
 
@@ -3642,8 +3674,7 @@ function runSelfCheck() {
   console.assert(incidentEventLabel("dispatch_issued") === "派发处置任务", "Incident timeline must not expose event codes");
 }
 
-function initializeLocalIncidentDemo() {
-  const pending = monitoringState.events.find(event => event.type === "fire" && event.status === "pending");
+function initializeLocalIncidentDemo(pending = monitoringState.events.find(event => event.type === "fire" && event.status === "pending")) {
   incidentBackend.status = "offline";
   incidentBackend.signals = [{
     monitoring_event_id: judgeTour.active ? "OFFLINE-001" : pending?.id || "OFFLINE-001",
@@ -3654,7 +3685,7 @@ function initializeLocalIncidentDemo() {
   }];
   incidentBackend.incidents = [];
   incidentBackend.tasks = [];
-  incidentBackend.stations = [{ id: "crew-wx-01", name: "专职消防队·西区站（合成）", district: "西区", status: "available" }];
+  incidentBackend.stations = [{ id: "crew-wx-01", name: "专职消防队·西区站（合成）", district: "西区", status: "available" }, { id: "crew-wx-02", name: "专职消防队·东区站（合成）", district: "东区", status: "available" }];
   incidentBackend.station = incidentBackend.stations[0];
   selectedSignalEventId = incidentBackend.signals[0].monitoring_event_id;
   selectedIncidentId = null;
@@ -3818,7 +3849,7 @@ async function focusJudgeTourTarget(session, target, label) {
   setJudgeTourActionPhase("scrolling", label);
   target.setAttribute("data-judge-tour-target", "");
   target.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-  await judgeTourWait(session, 650);
+  await judgeTourWait(session, 450);
   const rect = target.getBoundingClientRect();
   const panel = document.getElementById("judge-tour");
   // Use the opposite corner when a control would be covered.
@@ -3829,14 +3860,14 @@ async function focusJudgeTourTarget(session, target, label) {
   pointer.querySelector("span").textContent = label;
   pointer.style.left = `${Math.max(12, Math.min(innerWidth - 30, rect.left + Math.min(rect.width / 2, 120)))}px`;
   pointer.style.top = `${Math.max(90, Math.min(innerHeight - 60, rect.top + Math.min(rect.height / 2, 40)))}px`;
-  await judgeTourWait(session, 450);
+  await judgeTourWait(session, 250);
 }
 
 async function performJudgeTourAction(session, action) {
   for (const item of action.before || []) await performJudgeTourAction(session, { kind: "click", ...item });
   if (action.role && action.role !== activeRoleId) {
     setJudgeTourActionPhase("role", `切换为${roleDefinition(action.role).label}`);
-    await judgeTourWait(session, 450);
+    await judgeTourWait(session, 350);
     setActiveRole(action.role);
     renderRoute();
   }
@@ -3848,18 +3879,18 @@ async function performJudgeTourAction(session, action) {
     target.focus();
     target.value = "";
     for (const character of action.value) {
-      await judgeTourWait(session, 45);
+      await judgeTourWait(session, 25);
       target.value += character;
       target.dispatchEvent(new Event("input", { bubbles: true }));
     }
     target.dispatchEvent(new Event("change", { bubbles: true }));
   } else if (action.kind === "inspect") {
-    await judgeTourWait(session, 1500);
+    await judgeTourWait(session, 1000);
   } else {
     target = await waitForJudgeTourTarget(session, selector, true);
     document.getElementById("judge-tour-pointer").classList.add("is-clicking");
     target.click();
-    await judgeTourWait(session, 300);
+    await judgeTourWait(session, 200);
   }
   const after = action.after || {};
   if (after.fieldTarget) await performJudgeTourAction(session, { kind: "fill", target: after.fieldTarget, value: after.value, label: "填写现场口述" });
@@ -3872,7 +3903,7 @@ async function performJudgeTourAction(session, action) {
   if (action.resultTarget || after.resultTarget) {
     const result = await waitForJudgeTourTarget(session, action.resultTarget || after.resultTarget);
     result.scrollIntoView({ behavior: "smooth", block: "center" });
-    await judgeTourWait(session, 500);
+    await judgeTourWait(session, 350);
   }
   for (const item of after.sequence || []) await performJudgeTourAction(session, { kind: "click", ...item });
 }
@@ -3895,7 +3926,7 @@ async function runJudgeTour(session) {
       if (routeChanged) history.replaceState(null, "", step.route);
       if (routeChanged || roleChanged || index === 0) renderRoute();
       setJudgeTourActionPhase("ready", step.action.label);
-      await judgeTourWait(session, 500);
+      await judgeTourWait(session, 300);
       await performJudgeTourAction(session, step.action);
       session.completedSteps.push(step.id);
       clearJudgeTourActor();
@@ -3991,12 +4022,16 @@ window.addEventListener("fireguard:enterprise-selected", (event) => {
   renderRoute();
 });
 
-function buildOfflineCopilotRun(stage = "verification") {
+function buildOfflineCopilotRun(stage = "verification", signal = null) {
+  const eventId = signal?.monitoring_event_id || "OFFLINE-001";
+  const incident = incidentBackend.incidents.find(item => item.source_event_id === eventId);
+  const stationId = incident?.dispatch?.station_id || incidentBackend.stations.find(item => item.district === incident?.district && item.status === "available")?.id || "crew-wx-01";
+  const event = monitoringState.events.find(item => item.id === eventId);
   const evidence = [
-    { ref: "monitoring_events/OFFLINE-001", kind: "signal", note: "合成 Modbus 报警帧" },
-    { ref: "pt-02-01-005", kind: "point", note: "电池车间 PACK 缓存区烟感" },
+    { ref: `monitoring_events/${eventId}`, kind: "signal", note: "合成 Modbus 报警帧" },
+    { ref: event?.id || "pt-02-01-005", kind: "point", note: event ? `${signal?.enterprise_name || "电池车间"} · ${event.point}` : "电池车间 PACK 缓存区烟感" },
     { ref: "demo/manual/fire-alarm-01", kind: "knowledge", note: "火警核实与先期处置流程" },
-    { ref: "crew-wx-01", kind: "crew", note: "微型消防站·西区站（虚拟）" },
+    { ref: stationId, kind: "crew", note: CREW_OPTIONS.find(item => item.id === stationId)?.label || stationId },
   ];
   const trace = [
     { name: "get_signal_context", ok: true, data: { verification_status: stage === "verification" ? "pending" : "confirmed" }, evidence_refs: [evidence[0].ref, evidence[1].ref] },
@@ -4008,16 +4043,16 @@ function buildOfflineCopilotRun(stage = "verification") {
     trace.push({ name: "create_verification_draft", ok: true, data: { note: "两点报警并有人工见明火报告，建议立即现场核实。", status: "awaiting_human_verification" }, evidence_refs: [evidence[0].ref] });
   } else {
     trace.push(
-      { name: "recommend_crew", ok: true, data: { recommended: [{ id: "crew-wx-01" }] }, evidence_refs: ["crew-wx-01"] },
-      { name: "create_workorder_draft", ok: true, data: { crew_id: "crew-wx-01", summary: "确认火警先期处置：核查人员撤离、控制火势并回传首报" }, evidence_refs: [evidence[0].ref, "crew-wx-01"] },
+      { name: "recommend_crew", ok: true, data: { recommended: [{ id: stationId }] }, evidence_refs: [stationId] },
+      { name: "create_workorder_draft", ok: true, data: { crew_id: stationId, summary: "确认火警先期处置：核查人员撤离、控制火势并回传首报" }, evidence_refs: [evidence[0].ref, stationId] },
       ...["duty_officer", "responder", "area_owner"].map((role) => ({
         name: "build_role_brief", ok: true, data: { role, incident: { response_brief: { address: "电池车间 PACK 半成品缓存区", items: [{ text: "按岗位核对事件、人员与处置状态" }], disclaimer: "合成演示，不控制真实设备" } } }, evidence_refs: ["OFFLINE-INC-001"],
       })),
     );
   }
   return {
-    run_id: "OFFLINE-001", mode: "scenario", model_name: "deterministic-template",
-    fallback_reason: "公开静态演示：未连接后端", incident_id: stage === "dispatch" ? "OFFLINE-INC-001" : null,
+    run_id: `RUN-${eventId}`, mode: "scenario", model_name: "deterministic-template",
+    fallback_reason: "公开静态演示：未连接后端", incident_id: incident?.id || null,
     plan: {
       intent: "incident_response_support", abstained: false,
       plan: ["解析报警帧并定位点位", "汇总现场、设备与制度证据", "生成待人工确认的处置草稿"],
@@ -4078,7 +4113,7 @@ async function copilotPost(path, body, actorId = demoActorId) {
 function bindHubSignal(eventId, enterpriseId, preferredScenarioId) {
   if (!eventId) return showToast("缺少可绑定的中枢信号");
   copilotState.bindSource = "hub";
-  copilotState.hubEventId = Number(eventId);
+  copilotState.hubEventId = recordId(eventId);
   copilotState.hubEnterpriseId = enterpriseId || null;
   if (preferredScenarioId) copilotState.selectedId = preferredScenarioId;
   copilotState.phase = "select";
@@ -4091,13 +4126,17 @@ function bindHubSignal(eventId, enterpriseId, preferredScenarioId) {
 async function runCopilotScenario() {
   const scenario = selectedCopilotScenario();
   if (!scenario || copilotState.busy) return;
-  setDemoActor("duty-demo");
+  if (activeRoleId !== "control_room_operator") return showToast("请由消控室值班员发起研判");
   if (copilotState.offline) {
-    copilotState.busy = true;
-    renderRoute();
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    copilotState.eventId = "OFFLINE-001";
-    copilotState.run = buildOfflineCopilotRun("verification");
+    if (!incidentBackend.signals.length && !incidentBackend.incidents.length) {
+      initializeLocalIncidentDemo(monitoringState.events.find(item => item.id === copilotState.hubEventId));
+    }
+    const signal = incidentBackend.signals.find(item => item.monitoring_event_id === copilotState.hubEventId)
+      || (copilotState.bindSource !== "hub" ? incidentBackend.signals.find(item => item.verification_status === "pending") || incidentBackend.signals[0] : null);
+    if (!signal) return showToast("该信号尚未进入核实队列，请从应急处置台选择当前报警");
+    copilotState.eventId = signal.monitoring_event_id;
+    selectedSignalEventId = signal.monitoring_event_id;
+    copilotState.run = buildOfflineCopilotRun("verification", signal);
     copilotState.verification = null;
     copilotState.dispatch = null;
     copilotState.phase = "verification";
@@ -4153,7 +4192,7 @@ async function startJudgeDemo() {
   const station = copilotState.offline ? null : incidentBackend.stations.find((item) => item.id === "crew-wx-01");
   if (station && station.status !== "available") return showToast("西区班组正在执行其他任务，请先到处置进度完成该任务");
   resetCopilot();
-  copilotState.judgeMode = true;
+  copilotState.judgeMode = !copilotState.offline;
   copilotState.selectedId = scenario.scenario_id;
   copilotState.mode = "scenario";
   copilotState.bindSource = "scenario";
@@ -4165,11 +4204,8 @@ async function confirmCopilotVerification(result) {
   const scenario = selectedCopilotScenario();
   if (!scenario || !copilotState.run || copilotState.busy) return;
   if (copilotState.offline) {
-    copilotState.verification = result;
-    copilotState.verificationActor = demoActorId;
-    copilotState.run = result === "confirmed" ? buildOfflineCopilotRun("dispatch") : copilotState.run;
-    copilotState.phase = result === "confirmed" ? "dispatch" : "closed";
-    renderRoute();
+    const payload = await postIncidentAction(`/signals/${copilotState.eventId}/verification`, { result, note: "值班员核对巡查反馈后确认" }, "核实结果已写入同一事件");
+    if (payload) copilotState.verificationActor = demoActorId;
     return;
   }
   copilotState.busy = true;
@@ -4221,11 +4257,8 @@ async function confirmCopilotDispatch() {
   const draft = run?.trace.find((entry) => entry.name === "create_workorder_draft" && entry.ok);
   if (!draft || copilotState.busy) return;
   if (copilotState.offline) {
-    copilotState.dispatch = draft.data.crew_id;
-    copilotState.dispatchActor = demoActorId;
-    copilotState.phase = copilotState.judgeMode ? "crew_simulation" : "done";
-    renderRoute();
-    if (copilotState.judgeMode && !judgeTour.active) await runJudgeCrewSimulation();
+    const payload = await postIncidentAction(`/incidents/${run.incident_id}/dispatch`, { station_id: draft.data.crew_id }, "已派发消防队任务，切换消防队角色即可签收");
+    if (payload) copilotState.dispatchActor = demoActorId;
     return;
   }
   copilotState.busy = true;
@@ -4272,19 +4305,9 @@ async function confirmCopilotDispatch() {
 
 async function runJudgeCrewSimulation() {
   if (copilotState.offline) {
-    copilotState.phase = "crew_simulation";
-    copilotState.busy = true;
-    copilotState.judgeProgress = [];
+    // Ordinary offline use continues through the same task buttons as the tour.
     setDemoActor("brigade-demo");
-    renderRoute();
-    for (const label of ["班组已签收", "班组已出动", "班组已到场", "现场反馈已回传"]) {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      copilotState.judgeProgress.push(label);
-      renderRoute();
-    }
-    setDemoActor("duty-demo");
-    copilotState.phase = "archive";
-    copilotState.busy = false;
+    location.hash = roleTaskRoute();
     renderRoute();
     return;
   }
@@ -4326,10 +4349,7 @@ async function runJudgeCrewSimulation() {
 }
 
 function archiveOfflineJudgeDemo() {
-  copilotState.phase = "archived";
-  copilotState.judgeProgress.push("值班员已核验归档");
-  renderRoute();
-  showToast("离线研判样例已完成，事件记录可导出");
+  return postIncidentAction(`/incidents/${copilotState.run?.incident_id}/close`, { note: "值班员核验现场反馈后归档" }, "事件已归档");
 }
 
 function resetCopilot() {
@@ -4407,6 +4427,19 @@ function openCopilotRunRecord() {
 }
 
 function copilotTemplate() {
+  if (copilotState.offline && copilotState.run && !judgeTour.active) {
+    const signal = incidentBackend.signals.find(item => item.monitoring_event_id === copilotState.eventId);
+    if (signal) {
+      const incident = incidentBackend.incidents.find(item => item.source_event_id === copilotState.eventId);
+      copilotState.verification = signal.verification_status === "pending" ? null : signal.verification_status;
+      copilotState.dispatch = incident?.dispatch?.station_id || null;
+      copilotState.phase = incident?.status === "closed" ? "archived" : incident?.dispatch ? "done" : incident ? "dispatch" : signal.verification_status === "dismissed" ? "closed" : "verification";
+      copilotState.run = buildOfflineCopilotRun(incident ? "dispatch" : "verification", signal);
+      copilotState.judgeProgress = (incident?.timeline || []).map(item => incidentEventLabel(item.event_type));
+      selectedSignalEventId = signal.monitoring_event_id;
+      if (incident) selectedIncidentId = incident.id;
+    }
+  }
   const scenario = selectedCopilotScenario();
   return `
     <section class="copilot-page" aria-labelledby="copilot-title">
@@ -4450,7 +4483,7 @@ function copilotSelectTemplate(scenario) {
   }
   return `
     <section class="judge-demo-entry" aria-labelledby="judge-demo-title">
-      <div><span>GUIDED CASE / 90 SEC</span><h2 id="judge-demo-title">运行一次报警研判样例</h2><p>依次查看报警解析、证据检索和班组模拟；火警核实、派单和归档仍由人确认。</p></div>
+      <div><span>报警研判 / 分岗操作</span><h2 id="judge-demo-title">运行一次报警研判样例</h2><p>研判完成后，由值班员派巡查核实，再交消防队与 ERT 处理；切换右上角角色继续各岗位任务。</p></div>
       <ol><li>AI 研判</li><li>人工核实</li><li>人工派单</li><li>模拟处置</li><li>人工归档</li></ol>
       <button type="button" class="primary-action" data-copilot-action="judge-run"><i data-lucide="play"></i>运行研判样例</button>
     </section>
@@ -4598,6 +4631,10 @@ function copilotBriefsTemplate(briefs) {
 
 function copilotPhaseTemplate() {
   const run = copilotState.run;
+  const signal = copilotState.offline && !judgeTour.active ? incidentBackend.signals.find(item => item.monitoring_event_id === copilotState.eventId) : null;
+  if (signal?.verification_status === "pending" && !signal.onsite_feedback) {
+    return `<section class="copilot-panel copilot-approval"><h2>现场核实任务</h2><p>${signal.patrol_assignment ? "已派巡查，等待现场反馈。切换右上角为防火巡查人员，即可继续核实。" : "研判草稿已生成。先派巡查到场核实，再由值班员确认火警。"}</p><div class="copilot-actions">${!signal.patrol_assignment ? `<button type="button" class="primary-action" data-action="assign-patrol-verification">派巡查核实</button>` : `<button type="button" class="primary-action" data-workflow-continue data-actor="patrol-demo" data-route="${routeHash("incidents", { event_id: signal.monitoring_event_id })}">交接巡查核实</button>`}</div></section>`;
+  }
   if (copilotState.phase === "archive") {
     return `
       <section class="copilot-panel copilot-approval">
@@ -4685,7 +4722,7 @@ function copilotPhaseTemplate() {
     return `
       <section class="copilot-panel copilot-done">
         <h2><i data-lucide="check-circle-2"></i>工单已派发：${escapeHtml(copilotState.dispatch || "")}</h2>
-        <p>值班员的工作到这里结束。下一步由处置/维保班组签收，状态会继续回传到处置进度。</p>
+        <p>下一步由消防队签收、出动和反馈。消控室可继续通知车间 ERT，并在收到现场反馈后核验归档。</p>
         <div class="copilot-actions">
           <button type="button" class="primary-action" data-workflow-continue data-actor="brigade-demo" data-incident-id="${run.incident_id || ""}" data-crew-id="${escapeHtml(copilotState.dispatch || "")}" data-route="#/station?crew_id=${encodeURIComponent(copilotState.dispatch || "")}"><i data-lucide="siren"></i>交接给班组并继续</button>
           <a class="secondary-action" href="#/incidents?view=progress"><i data-lucide="route"></i>查看完整流程</a>

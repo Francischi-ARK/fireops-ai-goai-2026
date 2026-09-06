@@ -105,6 +105,7 @@ const { chromium } = require('playwright-core');
     assert.equal(result.completed.length, 15, 'all three chains must execute, not just the fire chapter');
     assert.ok(downloads.length >= 2, 'battle review and weekly report downloads must be demonstrated');
     assert.deepEqual(errors, []);
+    assert.ok((Date.now() - started) / 1000 - 3.7 < 100, 'all 15 steps must complete in under 100 seconds, excluding deliberate test pauses');
     console.log(JSON.stringify({ seconds: (Date.now() - started) / 1000 - 3.7, steps, result, downloads }, null, 2));
     await page.screenshot({ path: '/tmp/fireops-continuous-tour-result.png' });
     await page.getByRole('button', { name: '退出评委模式', exact: true }).click();
