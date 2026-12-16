@@ -9,7 +9,10 @@ const { chromium } = require('playwright-core');
   page.on('download', d => downloads.push(d.suggestedFilename()));
   await page.addInitScript(() => { window.FIREGUARD_API_BASE = ''; });
   try {
-    await page.goto(`${process.env.FIREOPS_APP_ROOT || 'http://127.0.0.1:4177/'}#/home`);
+    const legacy = new URL(process.env.FIREOPS_APP_ROOT || 'http://127.0.0.1:4177/');
+    legacy.searchParams.set('legacy', '1');
+    legacy.hash = '/home';
+    await page.goto(legacy.href);
     await page.waitForLoadState('networkidle');
     const guards = await page.evaluate(() => {
       setActiveRole('control_room_operator');

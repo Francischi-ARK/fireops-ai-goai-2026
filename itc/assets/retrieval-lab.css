@@ -1,0 +1,172 @@
+.rl {
+  --rl-ink: #203649;
+  --rl-tone: #05686b;
+  --rl-line: #dae4e7;
+  --rl-muted: #526877;
+  color: var(--rl-ink);
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0,1fr);
+}
+.rl a,.rl summary,.rl .rl-trace { color: var(--rl-tone); }
+.rl section {
+  min-width: 0;
+  padding: clamp(16px,2vw,26px);
+  background: white;
+  border: 1px solid var(--rl-line);
+  border-radius: 12px;
+}
+.rl .rl-note,.rl small { color: var(--rl-muted); font-size: 13px; }
+.rl .rl-ok { color: #166050; }
+.rl .rl-bad { color: #a33c1d; }
+.rl .rl-note p + p,.rl p + .rl-note { margin-top: 5px; }
+.rl .rl-note,.rl #rl-detail,.rl #rl-question { overflow-wrap: anywhere; }
+.rl details p { margin-top: 8px; }
+.rl button,.rl select { font: inherit; }
+.rl #rl-metrics {
+  width: 100%;
+  margin: 12px 0;
+  font-size: 14px;
+  border-collapse: collapse;
+}
+.rl #rl-metrics :is(th,td) {
+  padding: 10px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--rl-line);
+  font-variant-numeric: tabular-nums;
+}
+.rl #rl-metrics th:first-child { text-align: left; }
+.rl #rl-metrics thead th { background: #f2f6f7; font-size: 13px; color: var(--rl-muted); }
+.rl-rate {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(55px,1fr) 58px minmax(48px,148px);
+  gap: 0 12px;
+}
+.rl-rate span { color: var(--rl-muted); font-size: 12px; }
+.rl-rate meter { width: 100%; height: 14px; }
+.rl-rate meter::-webkit-meter-bar { border: 0; background: #e6eeef; }
+.rl-rate meter::-webkit-meter-optimum-value { background: var(--rl-tone); }
+.rl-rate meter::-moz-meter-bar { background: var(--rl-tone); }
+.rl-filterbar,.rl-picker { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rl .rl-filterbar select,.rl #rl-case { border-color: #c7d6de; margin: 0; min-width: 0; }
+.rl-picker { margin: 12px 0 18px; }
+.rl-picker :is(button,span) { flex: 0 0 auto; }
+.rl #rl-count { padding-inline: 8px; }
+.rl #rl-case { flex: 1; text-overflow: ellipsis; width: 100%; }
+.rl #rl-question { font-size: 18px; margin-bottom: 4px; }
+#rl-methods {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+#rl-methods button {
+  background: #f5f8f8;
+  color: var(--rl-ink);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  text-align: left;
+  padding: 10px 14px;
+  font-weight: 650;
+}
+#rl-methods button:hover { border-color: var(--rl-tone); }
+#rl-methods span { margin-left: 10px; font-size: 13px; font-weight: 450; }
+#rl-methods button[aria-pressed=true] { background: var(--rl-tone); color: white; }
+.rl-source { display: flex; justify-content: space-between; gap: 4px 15px; flex-wrap: wrap; }
+.rl-source span { font-size: 13px; }
+.rl-evidence-head { margin: 18px 0 4px; }
+.rl #rl-evidence { list-style: none; margin-top: 10px; }
+.rl #rl-evidence li { padding: 14px 4px; border-top: 1px solid var(--rl-line); }
+.rl #rl-evidence li:focus { background: #f0f8f8; outline: 2px solid var(--rl-tone); }
+.rl .rl-trace {
+  display: block;
+  font-size: 13px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+.rl .rl-trace:hover { text-decoration: underline; }
+.rl #rl-reviews {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rl #rl-reviews :is(th,td) {
+  text-align: right;
+  padding: 9px 6px;
+  border-bottom: 1px solid var(--rl-line);
+}
+.rl #rl-reviews th:first-child { text-align: left; }
+.rl #rl-reviews thead { color: var(--rl-muted); background: #f2f6f7; }
+.rl [data-review-level] {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: #f8f5ec;
+}
+.rl [data-review-level="supported"] { background: #f0f8f8; }
+.rl [data-review-level] p { margin-top: 5px; }
+.rl [data-review-level] .rl-trace { display: inline-block; min-width: 36px; text-align: center; }
+.rl .rl-excerpt { margin: 6px 0; white-space: pre-wrap; line-height: 1.7; }
+.rl :is(button,select,summary,a):focus-visible { outline: 2px solid var(--rl-tone); outline-offset: 2px; }
+@media (max-width:960px) {
+  .rl #rl-reviews,.rl #rl-reviews tbody { display: block; }
+  .rl #rl-reviews thead { display: none; }
+  .rl #rl-reviews tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    align-items: baseline;
+    gap: 5px 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rl-line);
+  }
+  .rl #rl-reviews :is(th,td) { padding: 0; border: none; }
+  .rl #rl-reviews th { grid-column: 1 / -1; }
+  .rl #rl-reviews td { display: flex; justify-content: space-between; gap: 5px; }
+  .rl #rl-reviews td::before { content: attr(data-label); color: var(--rl-muted); text-align: left; }
+}
+@media (max-width:620px) {
+  .rl #rl-reviews td:is([data-metric="abstentions"],[data-metric="answers"]) { grid-column: 1 / -1; }
+}
+@media (max-width:960px) {
+  #rl-methods span { display: block; margin: 3px 0 0; }
+  .rl-rate { grid-template-columns: auto auto; gap: 2px 5px; }
+  .rl-rate meter { grid-column: 1 / -1; }
+  .rl #rl-metrics :is(th,td) { padding: 7px 5px; }
+}
+@media (max-width:800px) {
+  .rl { gap: 12px; }
+  .rl section { padding: 13px 11px; }
+  .rl .sh-head .sh-actions { display: flex; justify-content: space-between; }
+  .rl #rl-metrics { display: block; font-size: 12px; }
+  .rl #rl-metrics :is(thead,tbody) { display: block; }
+  .rl #rl-metrics tr {
+    display: grid;
+    grid-template-columns: 1.15fr 1.1fr .86fr 1fr;
+    align-items: center;
+    gap: 1px 3px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--rl-line);
+  }
+  .rl #rl-metrics :is(th,td) { padding: 0; border: 0; }
+  .rl #rl-metrics thead th { font-size: 12px; background: none; }
+  .rl #rl-metrics thead th:nth-child(n+5) { display: none; }
+  .rl #rl-metrics td[data-label] { grid-column: span 2; color: var(--rl-muted); margin-top: 4px; }
+  .rl #rl-metrics td[data-label]::before { content: attr(data-label) ' '; }
+  .rl #rl-metrics td[data-label]:last-child { grid-column: 1 / -1; }
+  .rl-rate { display: block; }
+  .rl-rate span { display: block; }
+  .rl-rate meter { display: none; }
+  .rl-filterbar { width: 100%; }
+  .rl-filterbar select { flex: 1; }
+  .rl-picker { flex-wrap: wrap; margin-top: 8px; }
+  .rl #rl-case { flex: 0 0 100%; }
+  .rl #rl-count { margin-right: auto; padding: 0; }
+  #rl-methods { grid-template-columns: 1fr 1fr; }
+  #rl-methods button { padding: 8px 10px; }
+  .rl .rl-trace { padding: 10px 0; }
+}

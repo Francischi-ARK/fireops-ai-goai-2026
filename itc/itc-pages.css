@@ -1,0 +1,33 @@
+.pages-bar { background:#f6f5fc; color:#433e54; display:flex; align-items:center; flex-wrap:wrap;
+  gap:4px 22px; border-bottom:1px solid #e4e2ed; padding:5px clamp(14px,2vw,36px); font-size:14px }
+.pages-bar a {display:inline-flex; align-items:center; min-height:34px; color:inherit; font-weight:600; text-decoration:none}
+.pages-bar a:hover,.pages-bar a[aria-current] {text-decoration:underline; text-underline-offset:5px; color:#5135b5}
+.pages-bar span {margin-right:auto; color:#57526d; font-size:13px}
+.pages-bar a:last-child {font-weight:400; color:#5d5a70}
+.app-header .header-import, .shift [data-sh-destination]:not([data-sh-destination=lab],[data-sh-destination=p0]),
+.shift a[href="#/shifts?link=1"], .shift a[href*="field=1"], .shift a[href^="/api"],
+.shift .sh-compare, .shift #sh-versions,.shift #sh-orders,.shift #sh-form :is(.sh-label,textarea,button[type=submit]),
+.shift .p0 :is([data-p0-action],label[for=p0-note],#p0-note,.p0-log),.shift .ml :is(form,section:has(#ml-file)),
+.shift .ml section:has(#ml-run) > :is(h2,p) {display:none!important}
+.shift .p0 input[readonly] {background:#f4f4f6; color:inherit}
+.shift #sh-form {margin-bottom:10px}
+.shift .sh-foot {font-size:14px}
+@media(max-width:1150px){
+  .pages-bar {gap:2px 15px}
+  .app-header .account {font-size:12px}
+  .app-header .primary-nav a {padding:0 8px; font-size:12px}
+}
+@media(max-width:960px){
+  .pages-bar span {font-size:12px}
+  .pages-bar::before {content:""; order:2; flex-basis:100%}
+  .pages-bar a {order:3}
+  .pages-bar a:last-child {order:1}
+  .pages-bar {padding:3px 14px;gap:0 clamp(6px,3vw,15px)}
+  .pages-bar a {font-size:13px}
+  .app-header .brand small {display:none}
+  .app-header .brand {border:0; padding:0 10px;gap:7px}
+  .app-header .judge-tour-launch {padding:6px 10px}
+  .app-header .header-meta {gap:4px}
+  #shift-planner {padding-bottom:95px}
+}
+@media print {.pages-bar{display:none}}

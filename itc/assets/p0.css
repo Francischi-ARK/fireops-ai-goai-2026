@@ -1,0 +1,21 @@
+.p0-columns{display:grid;grid-template-columns:minmax(0, .88fr) minmax(0,1.12fr);gap:18px;align-items:start}
+.p0 [data-p0-status]{color:#904812}.p0 [data-p0-status]:is([data-p0-status="passed"],[data-p0-status="dismissed"]){color:#096353}
+.p0 .sh-row{justify-content:flex-start}.p0 .sh-box label{display:block;font-size:13px;color:var(--dim);margin-top:15px;font-weight:600}
+.p0 textarea{width:100%;margin:6px 0;resize:vertical}.p0 :disabled{cursor:wait;opacity:.65}
+.p0-signal,#p0-resources,.p0-risk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.p0-signal,.p0-risk{margin:16px 0 8px;font-size:13px;color:var(--dim)}
+.p0-signal strong,.p0-risk strong{display:block;font-size:clamp(16px,1.45vw,21px);color:var(--ink)}
+.p0-signal{border-block:1px solid var(--edge);padding:12px 0}
+.p0-risk{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.p0-risk>div{border-top:3px solid #96919e;padding:8px;background:#f8f8fa}
+.p0-risk [data-level="high"]{border-color:#bd4534;background:#fff3ef;color:#9a3021}
+.p0-risk [data-level="medium"]{border-color:#cb881c;background:#fff8ea;color:#784904}
+.p0-risk [data-level="low"]{border-color:#218374;background:#eef8f6;color:#185f53}
+.p0 input{display:block;margin-top:6px;width:100%;padding:9px;border:1px solid #d8d4e1;border-radius:7px;font:inherit;color:var(--ink)}
+#p0-resources button{grid-column:1/-1;justify-self:start}.p0 .p0-summary{margin:16px 0;padding:12px 14px;background:var(--shade);border-radius:7px}.p0 .p0-alert{background:#fff4df;color:#83490a}
+.p0 ul,.p0 ol{list-style:none;padding:0;margin:6px 0 15px}.p0 ul:last-child,.p0 ol{margin-bottom:0}
+.p0 li{padding:8px 0;border-top:1px solid var(--edge)}.p0 li small{font-variant-numeric:tabular-nums}.p0 ul b{color:var(--accent);font-size:12px}
+.p0 .p0-log{margin-top:18px}.p0-log li{display:flex;align-items:baseline;gap:6px 16px;flex-wrap:wrap}.p0-log ol{max-height:300px;overflow:auto}
+#p0-message{color:var(--accent)}#p0-message:empty{display:none}
+@media(max-width:940px){.p0-columns{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:530px){.p0 .sh-box{padding:14px}.p0-risk{gap:5px}.p0-risk>div{padding:6px 4px;text-align:center;font-size:12px}.p0 .sh-toolbar label{display:grid;gap:5px}.p0 select{margin:0}.p0-log li{display:grid;gap:4px}}

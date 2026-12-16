@@ -1,0 +1,72 @@
+html:has(#itc-judge[open]) { overflow:hidden }
+#itc-judge {
+  --violet:#5637c5; --line:#e0dee9; --muted:#56526b; --ink:#191727;
+  color:var(--ink); background:white; width:100%; max-width:none; height:100%; max-height:none;
+  padding:0; border:0; margin:0; font:15px/1.6 var(--font); overflow:hidden;
+}
+#itc-judge[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto }
+#itc-judge :is(h1,h2,h3,p,ul,ol) { margin:0 }
+#itc-judge .ij-head,#itc-judge .ij-controls { display:flex; align-items:center; gap:14px; padding:14px clamp(16px,4vw,68px) }
+#itc-judge .ij-head { border-bottom:1px solid var(--line) }
+#itc-judge .ij-head strong { font-size:18px; letter-spacing:-.03em; white-space:nowrap }
+#itc-judge .ij-head span { color:var(--muted); font-size:14px }
+#itc-judge .ij-space { flex:1 }
+#itc-judge :is(.ij-head,.ij-controls) :is(button,select,a) {
+  display:inline-flex; white-space:nowrap; align-items:center; justify-content:center; gap:6px;
+  background:white; color:var(--ink); border:1px solid var(--line);
+  padding:8px 14px; min-height:42px; cursor:pointer; border-radius:9px; font:600 14px/1.4 var(--font); text-decoration:none
+}
+#itc-judge :is(.ij-head,.ij-controls) :is(button,a):hover:not(:disabled) { background:#f2eeff; color:#4527a8 }
+#itc-judge :is(.ij-controls,.ij-head) button:disabled { opacity:.4; cursor:default }
+#itc-judge :is(.ij-head,.ij-controls) .ij-primary { color:white; background:var(--violet); border-color:var(--violet) }
+#itc-judge .ij-controls { border-top:1px solid var(--line); padding-bottom:max(14px,env(safe-area-inset-bottom)) }
+#itc-judge .ij-controls .ij-counter { font-size:14px; font-weight:650; font-variant-numeric:tabular-nums }
+#itc-judge .ij-controls .ij-status { font-size:14px; color:var(--muted) }
+#itc-judge .ij-body { overflow:auto; overscroll-behavior:contain; padding:clamp(18px,3vh,42px) clamp(16px,4vw,68px) 32px; background:#f7f7fb }
+#itc-judge .ij-frame { max-width:1390px; margin:auto }
+#itc-judge .ij-progress { display:flex; gap:6px; margin-bottom:clamp(16px,3vh,38px) }
+#itc-judge .ij-progress button { flex:1; min-width:0; cursor:pointer; padding:10px 0; background:none; border:none; font-size:14px; font-weight:650; color:var(--muted) }
+#itc-judge .ij-progress button::after { content:''; display:block; height:4px; margin-top:7px; background:#e3e1ec; border-radius:4px }
+#itc-judge .ij-progress button[aria-current] { color:var(--violet) }
+#itc-judge .ij-progress button[aria-current]::after { background:var(--violet) }
+#itc-judge .ij-context { color:var(--violet); font-weight:650; font-size:15px }
+#itc-judge h1 { font-size:clamp(24px,3vw,44px); line-height:1.25; margin:6px 0 12px; letter-spacing:-.035em }
+#itc-judge .ij-explain { font-size:clamp(15px,1.3vw,19px); color:var(--muted); margin-bottom:clamp(14px,3vh,34px) }
+#itc-judge .ij-split { display:grid; gap:clamp(14px,2vw,30px); align-items:center; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) }
+#itc-judge .ij-paper { background:white; border:1px solid var(--line); padding:clamp(14px,1.8vw,28px); border-radius:16px; min-width:0; overflow-wrap:anywhere }
+#itc-judge .ij-paper h2 { font-size:clamp(17px,1.7vw,24px); margin-bottom:12px; line-height:1.4 }
+#itc-judge .ij-paper p { color:var(--muted); margin-top:12px }
+#itc-judge .ij-row { display:grid; gap:4px 16px; align-items:baseline; grid-template-columns:110px 1fr; padding:12px 0; border-bottom:1px solid var(--line) }
+#itc-judge .ij-row b { font-size:14px; font-variant-numeric:tabular-nums; color:var(--violet) }
+#itc-judge .ij-scroll { overflow:auto; overscroll-behavior-x:contain }
+#itc-judge table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+#itc-judge :is(td,th) { padding:14px; border-bottom:1px solid var(--line); text-align:left; min-width:85px }
+#itc-judge th { color:var(--muted); background:#f6f5fc; white-space:nowrap }
+#itc-judge .ij-error { color:#963921 }
+@media(max-width:850px) {
+  #itc-judge .ij-split { grid-template-columns:minmax(0,1fr) }
+  #itc-judge .ij-head,#itc-judge .ij-controls { padding:10px 12px; gap:8px }
+  #itc-judge :is(.ij-head,.ij-controls) :is(button,a,select) { padding:6px 10px; font-size:13px }
+  #itc-judge .ij-status,#itc-judge .ij-head span { display:none }
+  #itc-judge .ij-row { grid-template-columns:88px 1fr; gap:10px }
+  #itc-judge .ij-head strong { font-size:16px }
+  #itc-judge .ij-head img { width:24px; height:24px }
+}
+@media(max-width:530px) {
+  #itc-judge .ij-head img,#itc-judge .ij-controls .ij-counter { display:none }
+  #itc-judge .ij-controls select { max-width:29vw }
+  #itc-judge .ij-head, #itc-judge .ij-controls { flex-wrap:wrap; gap:6px }
+  #itc-judge .ij-progress { margin-bottom:8px }
+  #itc-judge .ij-body { padding:8px 14px 20px }
+}
+#itc-judge .ij-metrics { display:flex; flex-wrap:wrap; gap:24px; margin:20px 0; color:var(--muted) }
+#itc-judge .ij-metric strong { display:block; font-size:clamp(22px,3vw,38px); line-height:1.25; color:var(--violet); letter-spacing:-.035em }
+#itc-judge .ij-error + button { background:white; padding:10px 22px; border:1px solid var(--line); border-radius:8px; cursor:pointer }
+#itc-judge .ij-trial { display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; margin-top:10px }
+#itc-judge .ij-trial label { display:inline-flex; gap:6px; cursor:pointer; align-items:center; min-height:42px }
+#itc-judge .ij-trial input { width:18px; height:18px; accent-color:var(--violet) }
+#itc-judge .ij-trial output { font-weight:600; color:var(--violet) }
+@media(max-width:360px) {
+  #itc-judge .ij-head button { padding-inline:6px }
+  #itc-judge .ij-head strong { font-size:14px }
+}

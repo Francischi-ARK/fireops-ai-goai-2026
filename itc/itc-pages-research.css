@@ -1,0 +1,19 @@
+.itc-public-research { overflow-wrap:anywhere }
+.itc-public-research > .p14-muted { margin:0 0 16px }
+.itc-public-research .itc-tracks { margin:0 }
+.itc-public-research .g15-track {
+  display:grid; grid-template-columns:minmax(180px,27%) minmax(0,1fr); gap:16px; padding:13px 0
+}
+.itc-public-research .g15-track + .g15-track { border-top:1px solid var(--edge) }
+.itc-public-research .g15-track dt { font-weight:600 }
+.itc-public-research .g15-track dd { margin:0; color:var(--dim) }
+.itc-public-research #g15-sdg table { min-width:640px }
+.itc-public-research #g15-sdg td:first-child { font-variant-numeric:tabular-nums; font-weight:600 }
+.itc-public-research #g15-sdg td:nth-child(2) { min-width:150px }
+.itc-public-research #follow-plan { text-overflow:ellipsis }
+.itc-public-research :is(#m14-report,#follow-details) { min-width:0 }
+.itc-public-research #r15-refresh[hidden] { display:none }
+@media(max-width:740px) {
+  .p14.itc-public-research .p14-tabs { grid-template-columns:repeat(auto-fit,minmax(64px,1fr)); row-gap:2px }
+  .itc-public-research .g15-track { grid-template-columns:minmax(0,1fr); gap:3px }
+}

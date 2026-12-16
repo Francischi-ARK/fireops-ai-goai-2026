@@ -2,7 +2,15 @@
 
 FireOps AI 面向工厂、仓库、学校、医院和商业综合体的消防管理场景，把报警、应急处置、设施维保、防火巡查和战评放进一条可追溯的任务链。
 
-**在线演示：** [打开 FireOps AI](https://francischi-ark.github.io/fireops-ai-goai-2026/#/home)
+## ITC 2027 · P15
+
+[新版平台](https://francischi-ark.github.io/fireops-ai-goai-2026/itc/#/home) · [监测地图](https://francischi-ark.github.io/fireops-ai-goai-2026/#/monitoring) · [九步评委模式](https://francischi-ark.github.io/fireops-ai-goai-2026/itc/?judge=itc#/home)
+
+从班次地图查看风险位置，沿着水压曲线和跨表证据比较排程，再看人工交接、数据验收、模型复算、成果复核和 SDG 指标。页面使用合成样例和预先计算的结果。所有演示操作都在浏览器内完成，不连接现场设备或团队数据库。
+
+## GOAI 2026 原比赛版
+
+[打开原比赛版](https://francischi-ark.github.io/fireops-ai-goai-2026/?legacy=1#/home)
 
 公开版无需后端即可运行。点击右上角“评委模式”，可依次体验：
 

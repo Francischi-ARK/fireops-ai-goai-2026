@@ -1,0 +1,9 @@
+#p14-quality { overflow-wrap:anywhere }
+#p14-quality #q15-detail { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+#p14-quality :is(#q15-pick,#q15-confirm) .p14-row { align-items:end }
+#p14-quality #q15-pick label { flex:1 1 320px }
+#p14-quality #q15-batch { padding-top:8px }
+#p14-quality ul { padding-inline-start:1.4em; margin:6px 0 0 }
+#p14-quality li+li { margin-top:5px }
+#p14-quality select { text-overflow:ellipsis; width:100% }
+#p14-quality [aria-busy=true] button { cursor:wait }

@@ -11,7 +11,10 @@ const { chromium } = require('playwright-core');
   const role = id => page.locator('#demo-actor').selectOption(id);
   const route = async hash => { await page.evaluate(value => { location.hash = value; }, hash); await page.waitForTimeout(150); };
   try {
-    await page.goto(`${process.env.FIREOPS_APP_ROOT || 'http://127.0.0.1:4177/'}#/home`);
+    const legacy = new URL(process.env.FIREOPS_APP_ROOT || 'http://127.0.0.1:4177/');
+    legacy.searchParams.set('legacy', '1');
+    legacy.hash = '/home';
+    await page.goto(legacy.href);
     await page.waitForLoadState('networkidle');
     await role('control_room_operator');
     await route('#/copilot');
