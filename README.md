@@ -1,5 +1,9 @@
 # FireOps AI｜工业消防闭环 Agent
 
+[Open the simulated alarm](https://francischi-ark.github.io/fireops-ai-goai-2026/#/monitoring) · [English walkthrough](./README.en.md)
+
+Find the **10:24 PACK** event. All five evidence checks are complete, but a person still needs to verify the alarm. This Chinese-language demo uses synthetic data and cannot control equipment.
+
 FireOps AI 面向工厂、仓库、学校、医院和商业综合体的消防管理场景，把报警、应急处置、设施维保、防火巡查和战评放进一条可追溯的任务链。
 
 ## ITC 2027 · P15
